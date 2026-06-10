@@ -4,6 +4,23 @@ import useEnvironmentStore from '../../store/environmentStore';
 import { Globe, Settings, Plus, Eye, Trash2 } from 'lucide-react';
 import EnvironmentEditor from './EnvironmentEditor';
 
+/** Dot de color para identificar visualmente cada entorno */
+function EnvDot({ color, size = 9 }) {
+  return (
+    <span
+      style={{
+        display: 'inline-block',
+        width: size,
+        height: size,
+        borderRadius: '50%',
+        background: color || 'var(--text-tertiary)',
+        flexShrink: 0,
+        boxShadow: color ? `0 0 5px ${color}80` : 'none',
+      }}
+    />
+  );
+}
+
 export default function EnvironmentSelector() {
   const { activeProject } = useWorkspaceStore();
   const {
@@ -34,10 +51,17 @@ export default function EnvironmentSelector() {
           className="btn btn-ghost flex items-center gap-xs text-xs tooltip"
           data-tooltip="Select Environment"
           onClick={() => setIsOpen(!isOpen)}
-          style={{ padding: '4px 8px', border: '1px solid var(--border-subtle)' }}
+          style={{
+            padding: '4px 8px',
+            border: '1px solid var(--border-subtle)',
+            borderLeft: activeEnvironment ? `3px solid ${activeEnvironment.color || 'var(--accent-secondary)'}` : '1px solid var(--border-subtle)',
+          }}
         >
-          <Globe size={13} style={{ color: activeEnvironment ? 'var(--accent-secondary)' : 'var(--text-tertiary)' }} />
-          <span className="truncate" style={{ maxWidth: '100px' }}>
+          {activeEnvironment
+            ? <EnvDot color={activeEnvironment.color} />
+            : <Globe size={13} style={{ color: 'var(--text-tertiary)' }} />
+          }
+          <span className="truncate" style={{ maxWidth: '110px' }}>
             {activeEnvironment ? activeEnvironment.name : 'No Environment'}
           </span>
         </button>
@@ -66,30 +90,46 @@ export default function EnvironmentSelector() {
       {/* Dropdown Menu */}
       {isOpen && (
         <>
-          <div className="context-menu animate-fadeIn" style={{ top: '100%', left: 0, marginTop: '4px', minWidth: '160px' }}>
+          <div
+            className="animate-fadeIn"
+            style={{
+              position: 'absolute',
+              top: 'calc(100% + 4px)',
+              left: 0,
+              zIndex: 1001,
+              minWidth: '180px',
+              background: 'var(--bg-elevated)',
+              border: '1px solid var(--border-default)',
+              borderRadius: 'var(--radius-lg)',
+              padding: '4px',
+              boxShadow: 'var(--shadow-lg)',
+            }}
+          >
             <div className="text-xs font-semibold px-2 py-1" style={{ color: 'var(--text-tertiary)' }}>
               ENVIRONMENTS
             </div>
             <button
-              className={`context-menu-item w-full ${!activeEnvironment ? 'active font-semibold' : ''}`}
+              className={`context-menu-item w-full flex items-center gap-sm ${!activeEnvironment ? 'active font-semibold' : ''}`}
               onClick={() => {
                 selectEnvironment(null);
                 setIsOpen(false);
               }}
               style={{ color: !activeEnvironment ? 'var(--accent-primary)' : 'inherit' }}
             >
+              <EnvDot color={null} />
               No Environment
             </button>
             {environments.map((env) => (
               <button
                 key={env.name}
-                className={`context-menu-item w-full ${activeEnvironment?.name === env.name ? 'active font-semibold' : ''}`}
+                className={`context-menu-item w-full flex items-center gap-sm ${activeEnvironment?.name === env.name ? 'active font-semibold' : ''}`}
                 onClick={() => {
                   selectEnvironment(env.name);
                   setIsOpen(false);
                 }}
                 style={{ color: activeEnvironment?.name === env.name ? 'var(--accent-primary)' : 'inherit' }}
               >
+                <EnvDot color={env.color} />
                 {env.name}
               </button>
             ))}
@@ -108,6 +148,7 @@ export default function EnvironmentSelector() {
           <div className="context-menu-backdrop" onClick={() => setIsOpen(false)} />
         </>
       )}
+
 
       {/* Variables Inspector Modal */}
       {showVariablesInspector && (

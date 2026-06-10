@@ -1,33 +1,116 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import useWorkspaceStore from '../../store/workspaceStore';
-import useEnvironmentStore from '../../store/environmentStore';
-import { Plus, Trash2, Save, X } from 'lucide-react';
+import useEnvironmentStore, { ENV_COLOR_PALETTE, getNextColor } from '../../store/environmentStore';
+import { Plus, Trash2, Save, X, Copy, Pencil, Check } from 'lucide-react';
 
+// ── Color Picker ─────────────────────────────────────────────────────────────
+function ColorPicker({ value, onChange }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+      {ENV_COLOR_PALETTE.map((color) => (
+        <button
+          key={color}
+          onClick={() => onChange(color)}
+          title={color}
+          style={{
+            width: '24px',
+            height: '24px',
+            borderRadius: '50%',
+            background: color,
+            border: value === color ? '2px solid white' : '2px solid transparent',
+            outline: value === color ? `3px solid ${color}` : 'none',
+            outlineOffset: '2px',
+            cursor: 'pointer',
+            padding: 0,
+            flexShrink: 0,
+            transition: 'transform 0.15s ease, outline 0.1s ease',
+            transform: value === color ? 'scale(1.25)' : 'scale(1)',
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+// ── Environment Badge ─────────────────────────────────────────────────────────
+function EnvBadge({ color, size = 10 }) {
+  return (
+    <span
+      style={{
+        display: 'inline-block',
+        width: size,
+        height: size,
+        borderRadius: '50%',
+        background: color || 'var(--text-tertiary)',
+        flexShrink: 0,
+        boxShadow: color ? `0 0 6px ${color}70` : 'none',
+      }}
+    />
+  );
+}
+
+// ── Section Label ─────────────────────────────────────────────────────────────
+function SectionLabel({ children }) {
+  return (
+    <div
+      className="text-xs font-semibold"
+      style={{ color: 'var(--text-tertiary)', letterSpacing: '0.06em', marginBottom: '10px' }}
+    >
+      {children}
+    </div>
+  );
+}
+
+// ── Main Component ────────────────────────────────────────────────────────────
 export default function EnvironmentEditor({ onClose }) {
   const { activeProject } = useWorkspaceStore();
   const {
     environments,
     saveEnvironment,
-    deleteEnvironment
+    deleteEnvironment,
+    cloneEnvironment,
   } = useEnvironmentStore();
 
   const [selectedEnv, setSelectedEnv] = useState(environments[0] || null);
   const [newEnvName, setNewEnvName] = useState('');
   const [isCreatingEnv, setIsCreatingEnv] = useState(false);
 
-  // Temporary state for variables of the selected environment
-  const [variables, setVariables] = useState(() => {
-    return selectedEnv ? Object.entries(selectedEnv.variables || {}).map(([k, v]) => ({ key: k, value: v })) : [];
-  });
+  // Editable fields — local state, committed on Save
+  const [editName, setEditName] = useState(selectedEnv?.name || '');
+  const [editColor, setEditColor] = useState(selectedEnv?.color || ENV_COLOR_PALETTE[0]);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [variables, setVariables] = useState(() =>
+    selectedEnv
+      ? Object.entries(selectedEnv.variables || {}).map(([k, v]) => ({ key: k, value: v }))
+      : []
+  );
+
+  // Keep selectedEnv in sync when the store's environments list updates
+  // (e.g. after save/clone calls loadEnvironments)
+  useEffect(() => {
+    if (selectedEnv) {
+      const fresh = environments.find((e) => e.name === selectedEnv.name);
+      if (fresh) {
+        setSelectedEnv(fresh);
+        // Only update editColor if the user hasn't changed it locally
+        // (editColor may differ — user is mid-edit, don't override)
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [environments]);
 
   const selectEnv = (env) => {
     setSelectedEnv(env);
-    setVariables(env ? Object.entries(env.variables || {}).map(([k, v]) => ({ key: k, value: v })) : []);
+    setEditName(env?.name || '');
+    setEditColor(env?.color || ENV_COLOR_PALETTE[0]);
+    setIsEditingName(false);
+    setVariables(
+      env ? Object.entries(env.variables || {}).map(([k, v]) => ({ key: k, value: v })) : []
+    );
   };
 
-  const handleAddVariable = () => {
-    setVariables([...variables, { key: '', value: '' }]);
-  };
+  // ── Variable helpers ──────────────────────────────────────────────────────
+  const handleAddVariable = () => setVariables([...variables, { key: '', value: '' }]);
 
   const handleVariableChange = (index, field, value) => {
     const updated = [...variables];
@@ -35,14 +118,16 @@ export default function EnvironmentEditor({ onClose }) {
     setVariables(updated);
   };
 
-  const handleRemoveVariable = (index) => {
+  const handleRemoveVariable = (index) =>
     setVariables(variables.filter((_, i) => i !== index));
-  };
 
+  // ── Save ──────────────────────────────────────────────────────────────────
   const handleSaveEnv = async () => {
     if (!selectedEnv || !activeProject) return;
 
-    // Convert variables list back to object
+    const trimmedName = editName.trim();
+    if (!trimmedName) return;
+
     const varsObj = {};
     for (const item of variables) {
       if (item.key.trim()) {
@@ -50,44 +135,58 @@ export default function EnvironmentEditor({ onClose }) {
       }
     }
 
+    const nameChanged = trimmedName !== selectedEnv.name;
+
+    // If name changed: delete old file first, then save with new name
+    if (nameChanged) {
+      await deleteEnvironment(activeProject.path, selectedEnv.name);
+    }
+
     const updatedEnv = {
       ...selectedEnv,
-      variables: varsObj
+      name: trimmedName,
+      color: editColor,
+      variables: varsObj,
     };
 
     const result = await saveEnvironment(activeProject.path, updatedEnv);
     if (result.success) {
-      // Reload matching selected env
       setSelectedEnv(updatedEnv);
+      setIsEditingName(false);
     } else {
       alert(`Error saving environment: ${result.error}`);
     }
   };
 
+  // ── Create ────────────────────────────────────────────────────────────────
   const handleCreateEnv = async () => {
     if (!newEnvName.trim() || !activeProject) return;
+    const usedColors = environments.map((e) => e.color).filter(Boolean);
     const newEnv = {
       name: newEnvName.trim(),
-      variables: {}
+      color: getNextColor(usedColors),
+      variables: {},
     };
     const result = await saveEnvironment(activeProject.path, newEnv);
     if (result.success) {
       setNewEnvName('');
       setIsCreatingEnv(false);
-      // Wait for store to update environments list, then select the new one
-      const updatedList = [...environments, newEnv];
       selectEnv(newEnv);
     } else {
       alert(`Error creating environment: ${result.error}`);
     }
   };
 
+  // ── Delete ────────────────────────────────────────────────────────────────
   const handleDeleteEnv = async (envName) => {
-    if (!activeProject || !confirm(`Are you sure you want to delete environment "${envName}"?`)) return;
+    if (
+      !activeProject ||
+      !confirm(`¿Eliminar el entorno "${envName}"? Esta acción no se puede deshacer.`)
+    ) return;
     const result = await deleteEnvironment(activeProject.path, envName);
     if (result.success) {
       if (selectedEnv?.name === envName) {
-        const nextEnv = environments.find(e => e.name !== envName) || null;
+        const nextEnv = environments.find((e) => e.name !== envName) || null;
         selectEnv(nextEnv);
       }
     } else {
@@ -95,157 +194,356 @@ export default function EnvironmentEditor({ onClose }) {
     }
   };
 
+  // ── Clone ─────────────────────────────────────────────────────────────────
+  const handleCloneEnv = async (envName) => {
+    if (!activeProject) return;
+    const result = await cloneEnvironment(activeProject.path, envName);
+    if (!result.success) alert(`Error cloning environment: ${result.error}`);
+  };
+
+  // ─────────────────────────────────────────────────────────────────────────
   return (
     <div className="modal-overlay animate-fadeIn" onClick={onClose}>
       <div
         className="modal-content flex flex-col"
         onClick={(e) => e.stopPropagation()}
-        style={{ minWidth: '700px', height: '550px', maxHeight: '90vh' }}
+        style={{ minWidth: '780px', width: '900px', maxWidth: '95vw', height: '82vh', maxHeight: '840px' }}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between pb-sm" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+        {/* ── Header ─────────────────────────────────────────────── */}
+        <div
+          className="flex items-center justify-between"
+          style={{ borderBottom: '1px solid var(--border-subtle)', paddingBottom: '14px', marginBottom: '4px', flexShrink: 0 }}
+        >
           <h3 className="text-lg font-semibold">Manage Environments</h3>
           <button className="btn-icon" onClick={onClose}>
             <X size={18} />
           </button>
         </div>
 
-        {/* Body Container */}
-        <div className="flex-1 flex overflow-hidden gap-md py-md">
-          {/* Sidebar - Env list */}
-          <div className="flex flex-col gap-sm" style={{ width: '220px', borderRight: '1px solid var(--border-subtle)', paddingRight: '12px' }}>
+        {/* ── Body ───────────────────────────────────────────────── */}
+        <div className="flex-1 flex overflow-hidden" style={{ minHeight: 0, gap: '0' }}>
+
+          {/* Left sidebar */}
+          <div
+            className="flex flex-col"
+            style={{
+              width: '240px',
+              flexShrink: 0,
+              borderRight: '1px solid var(--border-subtle)',
+              paddingRight: '16px',
+              paddingTop: '16px',
+              gap: '10px',
+            }}
+          >
+            {/* Header row */}
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold" style={{ color: 'var(--text-tertiary)' }}>ENVIRONMENTS</span>
+              <span className="text-xs font-semibold" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.06em' }}>
+                ENVIRONMENTS
+              </span>
               {!isCreatingEnv && (
-                <button className="btn-icon" style={{ padding: '3px' }} onClick={() => setIsCreatingEnv(true)}>
+                <button
+                  className="btn-icon tooltip"
+                  data-tooltip="Nuevo entorno"
+                  style={{ padding: '4px' }}
+                  onClick={() => setIsCreatingEnv(true)}
+                >
                   <Plus size={14} />
                 </button>
               )}
             </div>
 
+            {/* New env inline form */}
             {isCreatingEnv && (
-              <div className="flex flex-col gap-xs p-xs" style={{ background: 'var(--bg-input)', borderRadius: 'var(--radius-md)' }}>
+              <div
+                className="flex flex-col"
+                style={{
+                  background: 'var(--bg-input)',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--border-subtle)',
+                  padding: '10px',
+                  gap: '8px',
+                }}
+              >
                 <input
                   autoFocus
-                  placeholder="Env name..."
+                  placeholder="Nombre del entorno..."
                   value={newEnvName}
                   onChange={(e) => setNewEnvName(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') handleCreateEnv();
                     if (e.key === 'Escape') setIsCreatingEnv(false);
                   }}
-                  style={{ fontSize: '0.8rem', padding: '4px 8px' }}
+                  style={{ fontSize: '0.82rem', padding: '5px 9px' }}
                 />
-                <div className="flex justify-end gap-xs">
-                  <button className="btn btn-ghost" style={{ padding: '2px 6px', fontSize: '0.75rem' }} onClick={() => setIsCreatingEnv(false)}>Cancel</button>
-                  <button className="btn btn-primary" style={{ padding: '2px 6px', fontSize: '0.75rem' }} onClick={handleCreateEnv}>Add</button>
+                <div className="flex justify-end" style={{ gap: '6px' }}>
+                  <button
+                    className="btn btn-ghost"
+                    style={{ padding: '3px 8px', fontSize: '0.75rem' }}
+                    onClick={() => setIsCreatingEnv(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    className="btn btn-primary"
+                    style={{ padding: '3px 8px', fontSize: '0.75rem' }}
+                    onClick={handleCreateEnv}
+                  >
+                    Add
+                  </button>
                 </div>
               </div>
             )}
 
-            <div className="flex-1 overflow-auto flex flex-col gap-xs">
-              {environments.map((env) => (
-                <div
-                  key={env.name}
-                  className={`flex items-center justify-between p-sm pointer truncate ${selectedEnv?.name === env.name ? 'active' : ''}`}
-                  onClick={() => selectEnv(env)}
-                  style={{
-                    background: selectedEnv?.name === env.name ? 'var(--bg-surface-active)' : 'transparent',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid ' + (selectedEnv?.name === env.name ? 'var(--accent-primary-30)' : 'transparent')
-                  }}
-                >
-                  <span className="text-sm font-medium truncate" style={{ color: selectedEnv?.name === env.name ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
-                    {env.name}
-                  </span>
-                  <button
-                    className="btn-icon hover:text-danger"
-                    style={{ padding: '2px' }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteEnv(env.name);
+            {/* Env list */}
+            <div className="flex-1 overflow-auto flex flex-col" style={{ minHeight: 0, gap: '4px' }}>
+              {environments.map((env) => {
+                const isActive = selectedEnv?.name === env.name;
+                return (
+                  <div
+                    key={env.name}
+                    onClick={() => selectEnv(env)}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '9px',
+                      padding: '8px 11px',
+                      borderRadius: 'var(--radius-md)',
+                      cursor: 'pointer',
+                      background: isActive ? 'var(--bg-surface-active)' : 'transparent',
+                      border: `1px solid ${isActive ? (env.color || '#888') + '55' : 'transparent'}`,
+                      transition: 'background 0.15s ease, border-color 0.15s ease',
                     }}
                   >
-                    <Trash2 size={12} />
-                  </button>
-                </div>
-              ))}
+                    <EnvBadge color={env.color} size={10} />
+                    <span
+                      className="text-sm font-medium truncate flex-1"
+                      style={{ color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)' }}
+                    >
+                      {env.name}
+                    </span>
+                    <div className="flex items-center" style={{ gap: '3px', flexShrink: 0 }}>
+                      <button
+                        className="btn-icon tooltip"
+                        data-tooltip="Clonar"
+                        style={{ padding: '3px', opacity: 0.4 }}
+                        onClick={(e) => { e.stopPropagation(); handleCloneEnv(env.name); }}
+                        onMouseEnter={(e) => (e.currentTarget.style.opacity = '1')}
+                        onMouseLeave={(e) => (e.currentTarget.style.opacity = '0.4')}
+                      >
+                        <Copy size={12} />
+                      </button>
+                      <button
+                        className="btn-icon tooltip"
+                        data-tooltip="Eliminar"
+                        style={{ padding: '3px', opacity: 0.4, color: '#f87171' }}
+                        onClick={(e) => { e.stopPropagation(); handleDeleteEnv(env.name); }}
+                        onMouseEnter={(e) => (e.currentTarget.style.opacity = '1')}
+                        onMouseLeave={(e) => (e.currentTarget.style.opacity = '0.4')}
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+
               {environments.length === 0 && !isCreatingEnv && (
-                <div className="text-xs text-center py-xl" style={{ color: 'var(--text-tertiary)' }}>
-                  No environments. Click + to add.
+                <div className="text-xs text-center" style={{ color: 'var(--text-tertiary)', paddingTop: '32px' }}>
+                  Sin entornos. Haz clic en + para crear uno.
                 </div>
               )}
             </div>
           </div>
 
-          {/* Active Env Detail Area */}
-          <div className="flex-1 flex flex-col overflow-hidden">
+          {/* ── Right: Detail panel ──────────────────────────────── */}
+          <div
+            className="flex-1 flex flex-col overflow-hidden"
+            style={{ minHeight: 0, paddingLeft: '24px', paddingTop: '16px' }}
+          >
             {selectedEnv ? (
               <>
-                <div className="flex justify-between items-center mb-md">
-                  <div>
-                    <h4 className="text-md font-semibold">{selectedEnv.name}</h4>
-                    <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>Define variables to use as {"{{variable_name}}"}</p>
+                {/* ── 1. Name ────────────────────────────────────── */}
+                <div style={{ marginBottom: '20px', flexShrink: 0 }}>
+                  <SectionLabel>NOMBRE DEL ENTORNO</SectionLabel>
+                  <div className="flex items-center" style={{ gap: '8px' }}>
+                    <EnvBadge color={editColor} size={14} />
+                    {isEditingName ? (
+                      <>
+                        <input
+                          autoFocus
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') setIsEditingName(false);
+                            if (e.key === 'Escape') {
+                              setEditName(selectedEnv.name);
+                              setIsEditingName(false);
+                            }
+                          }}
+                          style={{
+                            flex: 1,
+                            fontSize: '1rem',
+                            fontWeight: 600,
+                            background: 'var(--bg-input)',
+                            border: '1px solid var(--border-subtle)',
+                            borderRadius: 'var(--radius-md)',
+                            padding: '5px 10px',
+                            color: 'var(--text-primary)',
+                            outline: 'none',
+                          }}
+                        />
+                        <button
+                          className="btn-icon tooltip"
+                          data-tooltip="Confirmar nombre"
+                          onClick={() => setIsEditingName(false)}
+                          style={{ color: '#4ade80', padding: '4px' }}
+                        >
+                          <Check size={16} />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <h4 className="text-md font-semibold" style={{ flex: 1 }}>
+                          {editName || selectedEnv.name}
+                        </h4>
+                        <button
+                          className="btn-icon tooltip"
+                          data-tooltip="Editar nombre"
+                          onClick={() => { setEditName(selectedEnv.name); setIsEditingName(true); }}
+                          style={{ opacity: 0.5, padding: '4px' }}
+                          onMouseEnter={(e) => (e.currentTarget.style.opacity = '1')}
+                          onMouseLeave={(e) => (e.currentTarget.style.opacity = '0.5')}
+                        >
+                          <Pencil size={14} />
+                        </button>
+                      </>
+                    )}
                   </div>
-                  <button className="btn btn-primary flex items-center gap-sm" onClick={handleSaveEnv}>
-                    <Save size={14} />
-                    Save variables
-                  </button>
                 </div>
 
-                {/* Key-Value Editor list */}
-                <div className="flex-1 overflow-auto pr-xs flex flex-col gap-xs">
-                  <div className="flex items-center gap-sm text-xs font-semibold pb-xs" style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-tertiary)' }}>
-                    <div style={{ flex: 1 }}>Variable Key</div>
-                    <div style={{ flex: 1 }}>Value</div>
-                    <div style={{ width: '32px' }} />
+                {/* ── 2. Color picker ────────────────────────────── */}
+                <div style={{ marginBottom: '20px', flexShrink: 0 }}>
+                  <SectionLabel>COLOR DEL ENTORNO</SectionLabel>
+                  <ColorPicker value={editColor} onChange={setEditColor} />
+                </div>
+
+                {/* ── 3. Usage hint ──────────────────────────────── */}
+                <div
+                  style={{
+                    marginBottom: '20px',
+                    flexShrink: 0,
+                    background: 'var(--bg-input)',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px solid var(--border-subtle)',
+                    padding: '10px 14px',
+                  }}
+                >
+                  <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
+                    Usa las variables en tus requests como{' '}
+                    <code
+                      style={{
+                        background: 'rgba(255,255,255,0.08)',
+                        padding: '2px 6px',
+                        borderRadius: '4px',
+                        color: editColor || 'var(--accent-secondary)',
+                        fontFamily: 'monospace',
+                      }}
+                    >
+                      {'{{NOMBRE_VARIABLE}}'}
+                    </code>
+                  </span>
+                </div>
+
+                {/* ── 4. Variables ───────────────────────────────── */}
+                <div className="flex-1 overflow-auto flex flex-col" style={{ minHeight: 0 }}>
+                  {/* Column headers */}
+                  <div
+                    className="flex items-center text-xs font-semibold"
+                    style={{
+                      borderBottom: '1px solid var(--border-subtle)',
+                      paddingBottom: '8px',
+                      marginBottom: '8px',
+                      color: 'var(--text-tertiary)',
+                      flexShrink: 0,
+                      gap: '10px',
+                    }}
+                  >
+                    <div style={{ flex: 1 }}>Variable</div>
+                    <div style={{ flex: 1 }}>Valor</div>
+                    <div style={{ width: '34px' }} />
                   </div>
 
-                  {variables.map((item, idx) => (
-                    <div key={idx} className="flex items-center gap-sm">
-                      <input
-                        placeholder="Variable name (e.g. BASE_URL)"
-                        value={item.key}
-                        onChange={(e) => handleVariableChange(idx, 'key', e.target.value)}
-                        className="mono font-medium"
-                        style={{ flex: 1, fontSize: '0.8rem' }}
-                      />
-                      <input
-                        placeholder="Value"
-                        value={item.value}
-                        onChange={(e) => handleVariableChange(idx, 'value', e.target.value)}
-                        className="mono"
-                        style={{ flex: 1, fontSize: '0.8rem' }}
-                      />
-                      <button
-                        className="btn-icon hover:text-danger"
-                        style={{ padding: '6px' }}
-                        onClick={() => handleRemoveVariable(idx)}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  ))}
+                  {/* Variable rows */}
+                  <div className="flex flex-col" style={{ gap: '6px', overflowY: 'auto', flex: 1 }}>
+                    {variables.map((item, idx) => (
+                      <div key={idx} className="flex items-center" style={{ gap: '10px' }}>
+                        <input
+                          placeholder="NOMBRE_VARIABLE"
+                          value={item.key}
+                          onChange={(e) => handleVariableChange(idx, 'key', e.target.value)}
+                          className="mono font-medium"
+                          style={{ flex: 1, fontSize: '0.82rem' }}
+                        />
+                        <input
+                          placeholder="valor"
+                          value={item.value}
+                          onChange={(e) => handleVariableChange(idx, 'value', e.target.value)}
+                          className="mono"
+                          style={{ flex: 1, fontSize: '0.82rem' }}
+                        />
+                        <button
+                          className="btn-icon"
+                          style={{ padding: '6px', opacity: 0.5, color: '#f87171' }}
+                          onClick={() => handleRemoveVariable(idx)}
+                          onMouseEnter={(e) => (e.currentTarget.style.opacity = '1')}
+                          onMouseLeave={(e) => (e.currentTarget.style.opacity = '0.5')}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    ))}
 
-                  <button className="btn btn-ghost text-xs flex items-center gap-xs mt-sm self-start" onClick={handleAddVariable}>
-                    <Plus size={14} />
-                    Add Variable
-                  </button>
+                    <button
+                      className="btn btn-ghost text-xs flex items-center"
+                      style={{ gap: '6px', marginTop: '8px', alignSelf: 'flex-start' }}
+                      onClick={handleAddVariable}
+                    >
+                      <Plus size={14} />
+                      Agregar Variable
+                    </button>
+                  </div>
                 </div>
               </>
             ) : (
-              <div className="flex-1 flex items-center justify-center text-sm" style={{ color: 'var(--text-tertiary)' }}>
-                Select an environment from the sidebar or create a new one to edit.
+              <div
+                className="flex-1 flex items-center justify-center text-sm"
+                style={{ color: 'var(--text-tertiary)' }}
+              >
+                Selecciona un entorno o crea uno nuevo.
               </div>
             )}
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="flex justify-end pt-sm" style={{ borderTop: '1px solid var(--border-subtle)' }}>
-          <button className="btn btn-ghost" onClick={onClose}>
-            Close
-          </button>
+        {/* ── Footer ─────────────────────────────────────────────── */}
+        <div
+          className="flex justify-between items-center"
+          style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '14px', marginTop: '4px', flexShrink: 0 }}
+        >
+          <div className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
+            {selectedEnv ? `${variables.filter(v => v.key.trim()).length} variable(s) definidas` : ''}
+          </div>
+          <div className="flex items-center" style={{ gap: '10px' }}>
+            <button className="btn btn-ghost" onClick={onClose}>
+              Cerrar
+            </button>
+            {selectedEnv && (
+              <button className="btn btn-primary flex items-center" style={{ gap: '8px' }} onClick={handleSaveEnv}>
+                <Save size={14} />
+                Guardar cambios
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

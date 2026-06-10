@@ -206,6 +206,7 @@ function createProject(workspacePath, name) {
     // Create default local environment
     const localEnv = {
       name: 'local',
+      color: '#4ade80',
       variables: {
         BASE_URL: 'http://localhost:3000',
       },

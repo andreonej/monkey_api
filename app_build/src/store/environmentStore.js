@@ -1,6 +1,36 @@
 import { create } from 'zustand';
 
 /**
+ * Paleta de colores predefinida para entornos.
+ * Se asigna automáticamente en rotación al crear o clonar entornos.
+ */
+export const ENV_COLOR_PALETTE = [
+  '#4ade80', // verde - local/dev
+  '#60a5fa', // azul - staging
+  '#f87171', // rojo - production
+  '#fb923c', // naranja
+  '#a78bfa', // violeta
+  '#f472b6', // rosa
+  '#22d3ee', // cyan
+  '#fbbf24', // amarillo
+  '#a3e635', // lima
+  '#818cf8', // índigo
+  '#34d399', // esmeralda
+  '#f59e0b', // ámbar
+];
+
+/**
+ * Retorna el siguiente color de la paleta que no esté siendo usado.
+ * @param {Array} usedColors - colores actualmente en uso
+ */
+export function getNextColor(usedColors = []) {
+  const available = ENV_COLOR_PALETTE.filter((c) => !usedColors.includes(c));
+  if (available.length > 0) return available[0];
+  // Si todos están usados, rotar por índice
+  return ENV_COLOR_PALETTE[usedColors.length % ENV_COLOR_PALETTE.length];
+}
+
+/**
  * Environment Store — Manages environment variables per project
  */
 
@@ -24,11 +54,18 @@ const useEnvironmentStore = create((set, get) => ({
       const result = await api.env.getEnvironments(projectPath);
       if (result.success) {
         const envs = result.data || [];
-        set({
-          environments: envs,
-          activeEnvironment: envs.length > 0 ? envs[0] : null,
-          isLoading: false,
-        });
+        const currentActive = get().activeEnvironment;
+
+        // Preserve the current active env (by name) so that save/clone
+        // operations don't reset the selection back to the first item.
+        let newActive;
+        if (currentActive) {
+          newActive = envs.find((e) => e.name === currentActive.name) || envs[0] || null;
+        } else {
+          newActive = envs[0] || null;
+        }
+
+        set({ environments: envs, activeEnvironment: newActive, isLoading: false });
       } else {
         set({ isLoading: false });
       }
@@ -41,6 +78,10 @@ const useEnvironmentStore = create((set, get) => ({
    * Select an environment as active
    */
   selectEnvironment: (envName) => {
+    if (envName === null) {
+      set({ activeEnvironment: null });
+      return;
+    }
     const env = get().environments.find((e) => e.name === envName);
     if (env) {
       set({ activeEnvironment: env });
@@ -122,6 +163,36 @@ const useEnvironmentStore = create((set, get) => ({
   deleteEnvironment: async (projectPath, envName) => {
     try {
       const result = await api.env.deleteEnvironment(projectPath, envName);
+      if (result.success) {
+        await get().loadEnvironments(projectPath);
+      }
+      return result;
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  },
+
+  /**
+   * Clone an environment with a new name and different color
+   */
+  cloneEnvironment: async (projectPath, envName) => {
+    const { environments } = get();
+    const source = environments.find((e) => e.name === envName);
+    if (!source || !projectPath) return { success: false, error: 'Environment not found' };
+
+    const usedColors = environments.map((e) => e.color).filter(Boolean);
+    const newColor = getNextColor(usedColors);
+    const newName = `${source.name} (copy)`;
+
+    const cloned = {
+      ...source,
+      name: newName,
+      color: newColor,
+      variables: { ...source.variables },
+    };
+
+    try {
+      const result = await api.env.saveEnvironment(projectPath, cloned);
       if (result.success) {
         await get().loadEnvironments(projectPath);
       }
