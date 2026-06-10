@@ -1,4 +1,5 @@
 const vm = require('vm');
+const httpEngine = require('./httpEngine');
 
 /**
  * ScriptRunner — Executes pre-request and post-response scripts
@@ -41,6 +42,25 @@ function createSandbox(variables = {}) {
       runtimeVars[key] = value;
       envVarUpdates[key] = value;
     },
+
+    /**
+     * Send an HTTP request asynchronously
+     */
+    sendRequest: async (options) => {
+      const reqConfig = {
+        method: options.method || 'GET',
+        url: options.url || '',
+        headers: options.headers || {},
+        body: options.body ? { type: 'json', content: typeof options.body === 'string' ? options.body : JSON.stringify(options.body) } : { type: 'none' },
+        auth: { type: 'none' },
+      };
+      const result = await httpEngine.sendRequest(reqConfig, runtimeVars);
+      if (result.success) {
+        return result.data;
+      } else {
+        throw new Error(result.error?.message || 'Request failed');
+      }
+    },
   };
 
   const console = {
@@ -62,7 +82,7 @@ function createSandbox(variables = {}) {
  * @param {Object} variables - Current variables
  * @returns {Object} Modified request, updated variables, logs
  */
-function runPreRequest(script, request, variables = {}) {
+async function runPreRequest(script, request, variables = {}) {
   if (!script || script.trim() === '') {
     return {
       success: true,
@@ -108,7 +128,15 @@ function runPreRequest(script, request, variables = {}) {
     };
 
     const context = vm.createContext(sandbox);
-    vm.runInContext(script, context, { timeout: 5000 });
+    const wrappedScript = `(async () => {\n${script}\n})()`;
+    const resultPromise = vm.runInContext(wrappedScript, context, { timeout: 5000 });
+
+    if (resultPromise instanceof Promise) {
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Script execution timed out (5s limit)')), 5000)
+      );
+      await Promise.race([resultPromise, timeoutPromise]);
+    }
 
     // Merge back request modifications
     const modifiedRequest = {
@@ -147,7 +175,7 @@ function runPreRequest(script, request, variables = {}) {
  * @param {Object} variables - Current variables
  * @returns {Object} Updated variables, test results, logs
  */
-function runPostResponse(script, response, request, variables = {}) {
+async function runPostResponse(script, response, request, variables = {}) {
   if (!script || script.trim() === '') {
     return {
       success: true,
@@ -242,7 +270,15 @@ function runPostResponse(script, response, request, variables = {}) {
     };
 
     const context = vm.createContext(sandbox);
-    vm.runInContext(script, context, { timeout: 5000 });
+    const wrappedScript = `(async () => {\n${script}\n})()`;
+    const resultPromise = vm.runInContext(wrappedScript, context, { timeout: 5000 });
+
+    if (resultPromise instanceof Promise) {
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Script execution timed out (5s limit)')), 5000)
+      );
+      await Promise.race([resultPromise, timeoutPromise]);
+    }
 
     return {
       success: true,

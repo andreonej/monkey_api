@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import useWorkspaceStore from './workspaceStore';
 
 /**
  * Response Store — Manages HTTP response state, loading, and history
@@ -28,8 +29,27 @@ const useResponseStore = create((set, get) => ({
     let currentRequest = { ...requestData.request };
     const allLogs = [];
 
+    const activeProject = useWorkspaceStore.getState().activeProject;
+
     try {
-      // 1. Run pre-request script
+      // 1a. Run project-level pre-request script
+      if (activeProject?.scripts?.preRequest) {
+        const projPreResult = await api.script.runPreRequest(
+          activeProject.scripts.preRequest,
+          currentRequest,
+          currentVars
+        );
+
+        if (projPreResult.success && projPreResult.data) {
+          currentRequest = projPreResult.data.request || currentRequest;
+          currentVars = { ...currentVars, ...projPreResult.data.variables };
+          if (projPreResult.data.logs) allLogs.push(...projPreResult.data.logs);
+        } else if (!projPreResult.success) {
+          allLogs.push({ type: 'error', args: [`Project Pre-request script error: ${projPreResult.error}`] });
+        }
+      }
+
+      // 1b. Run request-level pre-request script
       if (requestData.scripts?.preRequest) {
         const preResult = await api.script.runPreRequest(
           requestData.scripts.preRequest,
@@ -52,7 +72,7 @@ const useResponseStore = create((set, get) => ({
       if (httpResult.success) {
         const response = httpResult.data;
 
-        // 3. Run post-response script
+        // 3a. Run request-level post-response script
         let testResults = [];
         if (requestData.scripts?.postResponse) {
           const postResult = await api.script.runPostResponse(
@@ -68,6 +88,24 @@ const useResponseStore = create((set, get) => ({
             if (postResult.data.logs) allLogs.push(...postResult.data.logs);
           } else if (!postResult.success) {
             allLogs.push({ type: 'error', args: [`Post-response script error: ${postResult.error}`] });
+          }
+        }
+
+        // 3b. Run project-level post-response script
+        if (activeProject?.scripts?.postResponse) {
+          const projPostResult = await api.script.runPostResponse(
+            activeProject.scripts.postResponse,
+            response,
+            currentRequest,
+            currentVars
+          );
+
+          if (projPostResult.success && projPostResult.data) {
+            currentVars = { ...currentVars, ...projPostResult.data.variables };
+            testResults = [...testResults, ...(projPostResult.data.testResults || [])];
+            if (projPostResult.data.logs) allLogs.push(...projPostResult.data.logs);
+          } else if (!projPostResult.success) {
+            allLogs.push({ type: 'error', args: [`Project Post-response script error: ${projPostResult.error}`] });
           }
         }
 

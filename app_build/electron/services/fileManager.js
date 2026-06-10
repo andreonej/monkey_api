@@ -399,6 +399,32 @@ function deleteEnvironment(projectPath, envName) {
   }
 }
 
+/**
+ * Update project metadata (monkey-project.json)
+ */
+function updateProject(projectPath, settings) {
+  try {
+    const metaPath = path.join(projectPath, 'monkey-project.json');
+    let meta = { name: path.basename(projectPath), description: '', baseUrl: '', version: '1.0.0', created: new Date().toISOString() };
+
+    if (fs.existsSync(metaPath)) {
+      meta = JSON.parse(fs.readFileSync(metaPath, 'utf-8'));
+    }
+
+    // Merge settings
+    const updatedMeta = {
+      ...meta,
+      ...settings,
+      updated: new Date().toISOString(),
+    };
+
+    fs.writeFileSync(metaPath, JSON.stringify(updatedMeta, null, 2), 'utf-8');
+    return { success: true, data: updatedMeta };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
 module.exports = {
   readWorkspace,
   readProject,
@@ -413,4 +439,5 @@ module.exports = {
   getEnvironments,
   saveEnvironment,
   deleteEnvironment,
+  updateProject,
 };

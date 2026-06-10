@@ -136,6 +136,10 @@ ipcMain.handle('fs:deleteItem', async (_, itemPath) => {
   return fileManager.deleteItem(itemPath);
 });
 
+ipcMain.handle('fs:updateProject', async (_, { projectPath, settings }) => {
+  return fileManager.updateProject(projectPath, settings);
+});
+
 // ──────────────────────────────────────────────
 // IPC Handlers — Environment
 // ──────────────────────────────────────────────

@@ -212,6 +212,32 @@ const useWorkspaceStore = create((set, get) => ({
     }
   },
 
+  /**
+   * Update active project settings
+   */
+  updateProjectSettings: async (settings) => {
+    const workspace = get().activeWorkspace;
+    const project = get().activeProject;
+    if (!workspace || !project) return { success: false, error: 'No active project' };
+
+    try {
+      const result = await api.fs.updateProject(project.path, settings);
+      if (result.success) {
+        const updatedProject = { ...project, ...result.data };
+        const updatedProjects = (workspace.projects || []).map((p) =>
+          p.path === project.path ? { ...p, ...result.data } : p
+        );
+        set({
+          activeProject: updatedProject,
+          activeWorkspace: { ...workspace, projects: updatedProjects }
+        });
+      }
+      return result;
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  },
+
   clearError: () => set({ error: null }),
 }));
 

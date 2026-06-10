@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import WorkspaceSelector from './WorkspaceSelector';
 import ProjectTree from './ProjectTree';
 import EnvironmentSelector from '../Environment/EnvironmentSelector';
+import ProjectSettingsModal from './ProjectSettingsModal';
 import useWorkspaceStore from '../../store/workspaceStore';
 import useRequestStore from '../../store/requestStore';
 import { Plus, FolderPlus, FilePlus, Settings } from 'lucide-react';
@@ -14,6 +15,7 @@ export default function Sidebar() {
   const { activeWorkspace, activeProject } = useWorkspaceStore();
   const { newRequest } = useRequestStore();
   const [showNewMenu, setShowNewMenu] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
 
   return (
     <aside className="sidebar">
@@ -25,6 +27,13 @@ export default function Sidebar() {
         <div className="sidebar-actions">
           <EnvironmentSelector />
           <div className="sidebar-actions-buttons">
+            <button
+              className="btn-icon tooltip"
+              data-tooltip="Project Settings"
+              onClick={() => setShowSettingsModal(true)}
+            >
+              <Settings size={16} />
+            </button>
             <button
               className="btn-icon tooltip"
               data-tooltip="New Request"
@@ -53,6 +62,10 @@ export default function Sidebar() {
           </div>
         )}
       </div>
+
+      {showSettingsModal && (
+        <ProjectSettingsModal onClose={() => setShowSettingsModal(false)} />
+      )}
     </aside>
   );
 }
