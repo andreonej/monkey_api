@@ -103,18 +103,32 @@ const useEnvironmentStore = create((set, get) => ({
    * Set a runtime variable (ephemeral)
    */
   setRuntimeVariable: (key, value) => {
-    set((state) => ({
-      runtimeVariables: { ...state.runtimeVariables, [key]: value },
-    }));
+    set((state) => {
+      const next = { ...state.runtimeVariables };
+      if (value === undefined) {
+        delete next[key];
+      } else {
+        next[key] = value;
+      }
+      return { runtimeVariables: next };
+    });
   },
 
   /**
    * Set multiple runtime variables at once
    */
   setRuntimeVariables: (vars) => {
-    set((state) => ({
-      runtimeVariables: { ...state.runtimeVariables, ...vars },
-    }));
+    set((state) => {
+      const next = { ...state.runtimeVariables };
+      for (const [key, value] of Object.entries(vars || {})) {
+        if (value === undefined) {
+          delete next[key];
+        } else {
+          next[key] = value;
+        }
+      }
+      return { runtimeVariables: next };
+    });
   },
 
   /**

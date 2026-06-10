@@ -7,6 +7,56 @@ import useWorkspaceStore from './workspaceStore';
 
 const api = window.monkeyApi;
 
+function stableStringify(value, seen = new WeakSet()) {
+  if (value === null) return 'null';
+  const t = typeof value;
+  if (t === 'undefined') return 'undefined';
+  if (t === 'number' || t === 'boolean') return String(value);
+  if (t === 'string') return JSON.stringify(value);
+  if (t === 'bigint') return `"${value.toString()}n"`;
+  if (t === 'symbol') return `"${value.toString()}"`;
+  if (t === 'function') return '"[Function]"';
+
+  if (seen.has(value)) return '"[Circular]"';
+  seen.add(value);
+
+  if (Array.isArray(value)) {
+    return `[${value.map((v) => stableStringify(v, seen)).join(',')}]`;
+  }
+
+  if (value instanceof Date) {
+    return `"${value.toISOString()}"`;
+  }
+
+  const keys = Object.keys(value).sort();
+  const entries = keys.map((k) => `${JSON.stringify(k)}:${stableStringify(value[k], seen)}`);
+  return `{${entries.join(',')}}`;
+}
+
+function valuesEqual(a, b) {
+  if (Object.is(a, b)) return true;
+  const ta = typeof a;
+  const tb = typeof b;
+  if ((a === null && b !== null) || (a !== null && b === null)) return false;
+  if (ta !== tb) return false;
+  if (ta !== 'object') return false;
+  return stableStringify(a) === stableStringify(b);
+}
+
+function diffVariables(beforeVars, afterVars) {
+  const before = beforeVars || {};
+  const after = afterVars || {};
+  const updates = {};
+
+  for (const [key, value] of Object.entries(after)) {
+    if (!Object.prototype.hasOwnProperty.call(before, key) || !valuesEqual(before[key], value)) {
+      updates[key] = value;
+    }
+  }
+
+  return updates;
+}
+
 const useResponseStore = create((set, get) => ({
   // ── State ──
   response: null,
@@ -24,6 +74,17 @@ const useResponseStore = create((set, get) => ({
    */
   sendRequest: async (requestData, variables = {}) => {
     set({ isLoading: true, error: null, response: null, testResults: [], consoleLogs: [] });
+
+    let baseVars;
+    try {
+      baseVars = structuredClone(variables);
+    } catch {
+      try {
+        baseVars = JSON.parse(JSON.stringify(variables));
+      } catch {
+        baseVars = { ...(variables || {}) };
+      }
+    }
 
     let currentVars = { ...variables };
     let currentRequest = { ...requestData.request };
@@ -143,7 +204,7 @@ const useResponseStore = create((set, get) => ({
         }));
 
         // Return updated variables for the environment store
-        return { success: true, variables: currentVars };
+        return { success: true, variables: diffVariables(baseVars, currentVars) };
       } else {
         set({
           error: httpResult.error,

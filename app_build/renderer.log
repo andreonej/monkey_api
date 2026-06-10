@@ -610,3 +610,105 @@ once the app is packaged. (node:electron/js2c/renderer_init:2)
 [1] CLICKED: BUTTON tab-item active (http://localhost:5173/src/main.jsx:3)
 [1] CLICKED: BUTTON tab-item active (http://localhost:5173/src/main.jsx:3)
 [1] CLICKED: BUTTON tab-item active (http://localhost:5173/src/main.jsx:3)
+[0] [vite] connecting... (http://localhost:5173/@vite/client:789)
+[0] [vite] connected. (http://localhost:5173/@vite/client:912)
+[1] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=f9eb0e2e:20101)
+[2] %cElectron Security Warning (Insecure Content-Security-Policy) font-weight: bold; This renderer process has either no Content Security
+  Policy set or a policy with "unsafe-eval" enabled. This exposes users of
+  this app to unnecessary security risks.
+
+For more information and help, consult
+https://electronjs.org/docs/tutorial/security.
+This warning will not show up
+once the app is packaged. (node:electron/js2c/renderer_init:2)
+[1] CLICKED: BUTTON project-item (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON tree-item  (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn btn-primary flex items-center gap-xs (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SPAN truncate (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON context-menu-item w-full flex items-center gap-sm  (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn btn-primary flex items-center gap-xs (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SPAN truncate (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON context-menu-item w-full flex items-center gap-sm  (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn btn-primary flex items-center gap-xs (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SPAN workspace-select-name (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON workspace-select-btn (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn-icon (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SPAN project-item-name truncate (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SPAN truncate (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: DIV context-menu-backdrop (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn-icon tooltip (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: DIV context-menu-backdrop (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON workspace-select-btn (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SPAN project-item-name truncate (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: DIV workspace-select-btn (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn-icon tooltip (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON tab-item active (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON tab-item active (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON tab-item active (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn-icon hover:text-primary (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SPAN truncate (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: DIV context-menu-backdrop (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn btn-primary flex items-center gap-xs (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SPAN workspace-select-name (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SPAN workspace-select-name (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SPAN project-item-name truncate (http://localhost:5173/src/main.jsx:3)
+[0] [vite] hot updated: /src/components/RequestEditor/UrlBar.jsx (http://localhost:5173/@vite/client:883)
+[0] [vite] hot updated: /src/components/Environment/EnvironmentSelector.jsx (http://localhost:5173/@vite/client:883)
+[0] [vite] hot updated: /src/components/Chaining/ChainRunner.jsx (http://localhost:5173/@vite/client:883)
+[0] [vite] hot updated: /src/components/Environment/EnvironmentEditor.jsx (http://localhost:5173/@vite/client:883)
+[0] [vite] hot updated: /src/components/ResponseViewer/ResponseViewer.jsx (http://localhost:5173/@vite/client:883)
+[0] [vite] hot updated: /src/components/RequestEditor/UrlBar.jsx (http://localhost:5173/@vite/client:883)
+[0] [vite] hot updated: /src/components/Chaining/ChainRunner.jsx (http://localhost:5173/@vite/client:883)
+[1] CLICKED: SPAN truncate (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: DIV context-menu-backdrop (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SPAN truncate (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON context-menu-item w-full (http://localhost:5173/src/main.jsx:3)
+[0] [vite] connecting... (http://localhost:5173/@vite/client:789)
+[0] [vite] connected. (http://localhost:5173/@vite/client:912)
+[1] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=f9eb0e2e:20101)
+[2] %cElectron Security Warning (Insecure Content-Security-Policy) font-weight: bold; This renderer process has either no Content Security
+  Policy set or a policy with "unsafe-eval" enabled. This exposes users of
+  this app to unnecessary security risks.
+
+For more information and help, consult
+https://electronjs.org/docs/tutorial/security.
+This warning will not show up
+once the app is packaged. (node:electron/js2c/renderer_init:2)
+[1] CLICKED: SPAN project-item-icon (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SPAN truncate (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON context-menu-item w-full flex items-center gap-sm active font-semibold (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SPAN tree-item-name (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn btn-primary flex items-center gap-xs (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SPAN tree-item-name (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SPAN  (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON context-menu-item w-full flex items-center gap-sm  (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn btn-primary flex items-center gap-xs (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn btn-ghost flex items-center gap-xs text-xs tooltip (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON context-menu-item w-full flex items-center gap-sm  (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn btn-primary flex items-center gap-xs (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn btn-ghost flex items-center gap-xs text-xs tooltip (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: DIV context-menu-backdrop (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn-icon tooltip (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn-icon tooltip (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: DIV sidebar-actions (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn btn-ghost flex items-center gap-xs text-xs tooltip (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON context-menu-item w-full flex items-center gap-sm  (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn btn-primary flex items-center gap-xs (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn btn-primary flex items-center gap-xs (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn btn-ghost flex items-center gap-xs text-xs tooltip (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON context-menu-item w-full flex items-center gap-sm  (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn btn-primary flex items-center gap-xs (http://localhost:5173/src/main.jsx:3)
+[0] [vite] connecting... (http://localhost:5173/@vite/client:789)
+[0] [vite] connected. (http://localhost:5173/@vite/client:912)
+[1] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=f9eb0e2e:20101)
+[2] %cElectron Security Warning (Insecure Content-Security-Policy) font-weight: bold; This renderer process has either no Content Security
+  Policy set or a policy with "unsafe-eval" enabled. This exposes users of
+  this app to unnecessary security risks.
+
+For more information and help, consult
+https://electronjs.org/docs/tutorial/security.
+This warning will not show up
+once the app is packaged. (node:electron/js2c/renderer_init:2)
+[1] CLICKED: SPAN project-item-name truncate (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SPAN method-badge get (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn btn-primary flex items-center gap-xs (http://localhost:5173/src/main.jsx:3)
