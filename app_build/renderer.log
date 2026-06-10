@@ -1,0 +1,79 @@
+[0] [vite] connecting... (http://localhost:5173/@vite/client:789)
+[0] [vite] connected. (http://localhost:5173/@vite/client:912)
+[1] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=f9eb0e2e:20101)
+[2] %cElectron Security Warning (Insecure Content-Security-Policy) font-weight: bold; This renderer process has either no Content Security
+  Policy set or a policy with "unsafe-eval" enabled. This exposes users of
+  this app to unnecessary security risks.
+
+For more information and help, consult
+https://electronjs.org/docs/tutorial/security.
+This warning will not show up
+once the app is packaged. (node:electron/js2c/renderer_init:2)
+[0] [vite] connecting... (http://localhost:5173/@vite/client:789)
+[0] [vite] connected. (http://localhost:5173/@vite/client:912)
+[1] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=f9eb0e2e:20101)
+[2] %cElectron Security Warning (Insecure Content-Security-Policy) font-weight: bold; This renderer process has either no Content Security
+  Policy set or a policy with "unsafe-eval" enabled. This exposes users of
+  this app to unnecessary security risks.
+
+For more information and help, consult
+https://electronjs.org/docs/tutorial/security.
+This warning will not show up
+once the app is packaged. (node:electron/js2c/renderer_init:2)
+[1] CLICKED: DIV welcome-feature (http://localhost:5173/src/main.jsx?t=1780193218729:3)
+[1] CLICKED: SPAN  (http://localhost:5173/src/main.jsx?t=1780193218729:3)
+[1] CLICKED: svg [object SVGAnimatedString] (http://localhost:5173/src/main.jsx?t=1780193218729:3)
+[1] CLICKED: svg [object SVGAnimatedString] (http://localhost:5173/src/main.jsx?t=1780193218729:3)
+[1] CLICKED: SPAN workspace-select-name (http://localhost:5173/src/main.jsx?t=1780193218729:3)
+[1] CLICKED: DIV context-menu-backdrop (http://localhost:5173/src/main.jsx?t=1780193218729:3)
+[0] [vite] connecting... (http://localhost:5173/@vite/client:789)
+[0] [vite] connected. (http://localhost:5173/@vite/client:912)
+[1] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=f9eb0e2e:20101)
+[2] %cElectron Security Warning (Insecure Content-Security-Policy) font-weight: bold; This renderer process has either no Content Security
+  Policy set or a policy with "unsafe-eval" enabled. This exposes users of
+  this app to unnecessary security risks.
+
+For more information and help, consult
+https://electronjs.org/docs/tutorial/security.
+This warning will not show up
+once the app is packaged. (node:electron/js2c/renderer_init:2)
+[1] CLICKED: SPAN  (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SPAN  (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SPAN  (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SPAN workspace-select-name (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON workspace-dropdown-item (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON workspace-select-btn (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON workspace-dropdown-item (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn-icon (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON project-item (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON workspace-select-btn (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON project-item (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn-icon tooltip (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON context-menu-item (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON tree-item  (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn btn-primary flex items-center gap-xs (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SELECT mono font-bold text-center method-badge get (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SELECT mono font-bold text-center method-badge get (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: DIV flex items-center gap-sm p-md (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn-icon tooltip (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: DIV flex items-center gap-sm p-md (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: INPUT mono flex-1 font-medium (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: DIV flex items-center gap-sm p-md (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn btn-primary flex items-center gap-xs (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn btn-primary flex items-center gap-xs (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON btn btn-ghost flex items-center gap-xs (http://localhost:5173/src/main.jsx:3)
+[0] [vite] connecting... (http://localhost:5173/@vite/client:789)
+[0] [vite] connected. (http://localhost:5173/@vite/client:912)
+[1] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=f9eb0e2e:20101)
+[2] %cElectron Security Warning (Insecure Content-Security-Policy) font-weight: bold; This renderer process has either no Content Security
+  Policy set or a policy with "unsafe-eval" enabled. This exposes users of
+  this app to unnecessary security risks.
+
+For more information and help, consult
+https://electronjs.org/docs/tutorial/security.
+This warning will not show up
+once the app is packaged. (node:electron/js2c/renderer_init:2)
+[1] CLICKED: SPAN project-item-name truncate (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: BUTTON workspace-select-btn (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: SPAN workspace-select-name (http://localhost:5173/src/main.jsx:3)
+[1] CLICKED: DIV context-menu-backdrop (http://localhost:5173/src/main.jsx:3)

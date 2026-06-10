@@ -1,0 +1,282 @@
+/* ═══════════════════════════════════════════════════════════════
+   Sidebar Styles
+   ═══════════════════════════════════════════════════════════════ */
+
+.sidebar {
+  width: var(--sidebar-width);
+  min-width: var(--sidebar-width);
+  height: 100%;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── Actions Bar ── */
+.sidebar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sidebar-actions-buttons {
+  display: flex;
+  gap: 2px;
+}
+
+/* ── Tree Container ── */
+.sidebar-tree {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--space-sm) 0;
+}
+
+/* ── Project List ── */
+.project-list {
+  padding: var(--space-sm);
+}
+
+.project-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-xs) var(--space-sm);
+  margin-bottom: var(--space-xs);
+}
+
+.project-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  padding: 8px var(--space-md);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  transition: all var(--transition-fast);
+  text-align: left;
+}
+
+.project-item:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+}
+
+.project-item-icon {
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.project-item-name {
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.project-create-form {
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.project-create-form input {
+  width: 100%;
+  font-size: 0.82rem;
+  padding: 6px 8px;
+}
+
+/* ── Inline Create ── */
+.sidebar-inline-create {
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.sidebar-inline-create input {
+  width: 100%;
+  font-size: 0.82rem;
+  padding: 5px 8px;
+}
+
+/* ── Context Menu Backdrop ── */
+.context-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+}
+
+/* ── Tree Items ── */
+.tree-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  width: 100%;
+  padding: 5px var(--space-md);
+  padding-left: calc(var(--space-md) + var(--depth, 0) * 16px);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  border-radius: 0;
+  transition: all var(--transition-fast);
+  cursor: pointer;
+  text-align: left;
+  border: none;
+  background: none;
+}
+
+.tree-item:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+}
+
+.tree-item.active {
+  background: var(--accent-primary-15);
+  color: var(--accent-primary);
+}
+
+.tree-item-chevron {
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--transition-fast);
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.tree-item-chevron.open {
+  transform: rotate(90deg);
+}
+
+.tree-item-icon {
+  flex-shrink: 0;
+}
+
+.tree-item-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tree-item-actions {
+  opacity: 0;
+  display: flex;
+  gap: 2px;
+  transition: opacity var(--transition-fast);
+}
+
+.tree-item:hover .tree-item-actions {
+  opacity: 1;
+}
+
+.tree-children {
+  overflow: hidden;
+}
+
+/* ── Workspace Selector ── */
+.workspace-selector {
+  padding: var(--space-md);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.workspace-select-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  padding: 8px var(--space-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: all var(--transition-fast);
+  text-align: left;
+}
+
+.workspace-select-btn:hover {
+  border-color: var(--accent-primary);
+  background: var(--bg-surface-hover);
+}
+
+.workspace-select-icon {
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.workspace-select-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-select-chevron {
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+  transition: transform var(--transition-fast);
+}
+
+.workspace-select-chevron.open {
+  transform: rotate(180deg);
+}
+
+.workspace-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--space-xs);
+  box-shadow: var(--shadow-lg);
+  animation: contextMenuIn 0.15s ease;
+}
+
+.workspace-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  padding: 8px var(--space-md);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  transition: all var(--transition-fast);
+  text-align: left;
+}
+
+.workspace-dropdown-item:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+}
+
+.workspace-dropdown-item.active {
+  background: var(--accent-primary-15);
+  color: var(--accent-primary);
+}
+
+.workspace-dropdown-divider {
+  height: 1px;
+  background: var(--border-subtle);
+  margin: var(--space-xs) 0;
+}
+
+.workspace-back-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  padding: 6px var(--space-md);
+  color: var(--text-tertiary);
+  font-size: 0.78rem;
+  transition: all var(--transition-fast);
+  text-align: left;
+  margin-bottom: var(--space-xs);
+}
+
+.workspace-back-btn:hover {
+  color: var(--text-primary);
+}

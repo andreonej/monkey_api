@@ -1,0 +1,10 @@
+{
+  "name": "monkeyapi-root",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "npm run dev --prefix app_build",
+    "build": "npm run build --prefix app_build",
+    "install": "npm install --prefix app_build"
+  }
+}

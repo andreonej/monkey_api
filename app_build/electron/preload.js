@@ -1,0 +1,56 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+/**
+ * MonkeyAPI Preload Bridge
+ * Exposes a secure, typed API from the Main process to the Renderer.
+ * All filesystem and HTTP operations go through this bridge.
+ */
+contextBridge.exposeInMainWorld('monkeyApi', {
+  // ── Window Controls ──
+  window: {
+    minimize: () => ipcRenderer.invoke('window:minimize'),
+    maximize: () => ipcRenderer.invoke('window:maximize'),
+    close: () => ipcRenderer.invoke('window:close'),
+  },
+
+  // ── Workspace Management ──
+  workspace: {
+    getAll: () => ipcRenderer.invoke('workspace:getAll'),
+    create: (parentPath, name) => ipcRenderer.invoke('workspace:create', { parentPath, name }),
+    add: (workspacePath) => ipcRenderer.invoke('workspace:add', workspacePath),
+    remove: (workspaceId) => ipcRenderer.invoke('workspace:remove', workspaceId),
+    selectDirectory: () => ipcRenderer.invoke('workspace:selectDirectory'),
+  },
+
+  // ── File System Operations ──
+  fs: {
+    readWorkspace: (workspacePath) => ipcRenderer.invoke('fs:readWorkspace', workspacePath),
+    readProject: (projectPath) => ipcRenderer.invoke('fs:readProject', projectPath),
+    readRequest: (filePath) => ipcRenderer.invoke('fs:readRequest', filePath),
+    writeRequest: (filePath, data) => ipcRenderer.invoke('fs:writeRequest', { filePath, data }),
+    deleteRequest: (filePath) => ipcRenderer.invoke('fs:deleteRequest', filePath),
+    createProject: (workspacePath, name) => ipcRenderer.invoke('fs:createProject', { workspacePath, name }),
+    createFolder: (parentPath, name) => ipcRenderer.invoke('fs:createFolder', { parentPath, name }),
+    createRequest: (parentPath, name, method) => ipcRenderer.invoke('fs:createRequest', { parentPath, name, method }),
+    renameItem: (oldPath, newName) => ipcRenderer.invoke('fs:renameItem', { oldPath, newName }),
+    deleteItem: (itemPath) => ipcRenderer.invoke('fs:deleteItem', itemPath),
+  },
+
+  // ── Environment ──
+  env: {
+    getEnvironments: (projectPath) => ipcRenderer.invoke('env:getEnvironments', projectPath),
+    saveEnvironment: (projectPath, environment) => ipcRenderer.invoke('env:saveEnvironment', { projectPath, environment }),
+    deleteEnvironment: (projectPath, envName) => ipcRenderer.invoke('env:deleteEnvironment', { projectPath, envName }),
+  },
+
+  // ── HTTP Engine ──
+  http: {
+    send: (request, variables) => ipcRenderer.invoke('http:send', { request, variables }),
+  },
+
+  // ── Script Runner ──
+  script: {
+    runPreRequest: (script, request, variables) => ipcRenderer.invoke('script:runPreRequest', { script, request, variables }),
+    runPostResponse: (script, response, request, variables) => ipcRenderer.invoke('script:runPostResponse', { script, response, request, variables }),
+  },
+});
