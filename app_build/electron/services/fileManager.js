@@ -122,12 +122,45 @@ function buildTree(dirPath) {
 }
 
 /**
+ * Convert legacy object headers/params to array format
+ */
+function migrateObjectToArray(obj) {
+  if (!obj) return [];
+  if (Array.isArray(obj)) return obj; // Already an array
+  
+  return Object.entries(obj).map(([key, value]) => ({
+    name: key,
+    value: value,
+    disabled: false
+  }));
+}
+
+/**
  * Read a single .monkey.json request file
  */
 function readRequest(filePath) {
   try {
     const content = fs.readFileSync(filePath, 'utf-8');
-    return { success: true, data: JSON.parse(content) };
+    const data = JSON.parse(content);
+
+    // Schema migration: convert headers and params to arrays if they are objects
+    if (data.request) {
+      if (!Array.isArray(data.request.headers)) {
+        data.request.headers = migrateObjectToArray(data.request.headers);
+      }
+      if (data.request.params) {
+        if (!Array.isArray(data.request.params.query)) {
+          data.request.params.query = migrateObjectToArray(data.request.params.query);
+        }
+        if (!Array.isArray(data.request.params.path)) {
+          data.request.params.path = migrateObjectToArray(data.request.params.path);
+        }
+      } else {
+        data.request.params = { query: [], path: [] };
+      }
+    }
+
+    return { success: true, data };
   } catch (error) {
     return { success: false, error: error.message };
   }
@@ -266,8 +299,8 @@ function createRequest(parentPath, name, method = 'GET') {
       request: {
         method: method.toUpperCase(),
         url: '{{BASE_URL}}/',
-        headers: {},
-        params: { query: {}, path: {} },
+        headers: [],
+        params: { query: [], path: [] },
         auth: { type: 'none' },
         body: { type: 'none', content: '' },
       },

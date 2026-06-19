@@ -36,6 +36,21 @@ function interpolateObject(obj, variables) {
 }
 
 /**
+ * Filter out disabled items from an array schema and interpolate into an object
+ */
+function resolveKVArray(arr, variables) {
+  if (!Array.isArray(arr)) return interpolateObject(arr, variables); // Fallback
+  
+  const result = {};
+  for (const item of arr) {
+    if (!item.disabled && item.name) {
+      result[interpolate(item.name, variables)] = interpolate(item.value || '', variables);
+    }
+  }
+  return result;
+}
+
+/**
  * Build auth headers based on the auth config
  */
 function buildAuthHeaders(auth, variables) {
@@ -74,9 +89,10 @@ function buildQueryParams(params, auth, variables) {
 
   // Add query params
   if (params?.query) {
-    for (const [key, value] of Object.entries(params.query)) {
+    const resolvedQuery = resolveKVArray(params.query, variables);
+    for (const [key, value] of Object.entries(resolvedQuery)) {
       if (key) {
-        query[interpolate(key, variables)] = interpolate(value, variables);
+        query[key] = value;
       }
     }
   }
@@ -169,16 +185,17 @@ async function sendRequest(request, variables = {}) {
 
     // Replace path params in URL
     if (request.params?.path) {
-      for (const [key, value] of Object.entries(request.params.path)) {
+      const resolvedPath = resolveKVArray(request.params.path, variables);
+      for (const [key, value] of Object.entries(resolvedPath)) {
         if (key) {
-          url = url.replace(`:${key}`, interpolate(value, variables));
+          url = url.replace(`:${key}`, value);
         }
       }
     }
 
     // Build headers
     const authHeaders = buildAuthHeaders(request.auth, variables);
-    const userHeaders = interpolateObject(request.headers || {}, variables);
+    const userHeaders = resolveKVArray(request.headers || [], variables);
 
     // Auto-set content-type if not already set
     const contentType = getContentTypeForBody(request.body);
@@ -208,6 +225,30 @@ async function sendRequest(request, variables = {}) {
 
     const response = await axios(config);
     const endTime = Date.now();
+
+    // Build log entry
+    const log = {
+      request: {
+        method: config.method.toUpperCase(),
+        url: config.url,
+        headers: config.headers,
+        params,
+        body: config.data,
+      },
+      response: {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+        body: response.data,
+        size: JSON.stringify(response.data || '').length,
+        time: endTime - startTime,
+      },
+      timestamp: new Date().toISOString(),
+    };
+    // Emit via Electron IPC (mainWindow assumed globally)
+    if (global.mainWindow && global.mainWindow.webContents) {
+      global.mainWindow.webContents.send('request-response-log', log);
+    }
 
     return {
       success: true,
@@ -243,4 +284,5 @@ module.exports = {
   sendRequest,
   interpolate,
   interpolateObject,
+  resolveKVArray,
 };

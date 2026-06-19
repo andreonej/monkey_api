@@ -1,0 +1,111 @@
+.request-console {
+  position: relative;
+  width: 100%;
+  max-height: 400px;
+  overflow: hidden;
+  backdrop-filter: blur(12px);
+  background: rgba(20, 20, 20, 0.45); /* dark glass */
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px 8px 0 0;
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.25);
+  transition: max-height 0.3s ease, opacity 0.3s ease;
+  font-family: 'Inter', system-ui, sans-serif;
+  color: var(--text-primary);
+}
+
+.request-console.closed {
+  max-height: 40px; /* only header visible */
+  opacity: 0.85;
+}
+
+.console-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  cursor: pointer;
+  user-select: none;
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(4px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-weight: 500;
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+}
+
+.console-header:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.log-count {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  border-radius: 12px;
+  padding: 2px 8px;
+  font-size: 0.78rem;
+  margin-left: 8px;
+}
+
+.console-body {
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 12px;
+  font-family: 'Inter', monospace;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.log-entry {
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.log-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--text-tertiary);
+}
+
+.log-method {
+  color: var(--status-success);
+  font-weight: 600;
+}
+
+.log-status {
+  color: var(--status-success);
+}
+
+.log-time,
+.log-url,
+.log-time-ms {
+  color: var(--text-secondary);
+}
+
+.log-details {
+  margin-top: 6px;
+  background: rgba(0, 0, 0, 0.15);
+  border-radius: 4px;
+  padding: 8px;
+}
+
+.log-pre {
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: 'Courier New', monospace;
+  font-size: 0.78rem;
+  color: var(--text-primary);
+}
+
+.console-body::-webkit-scrollbar {
+  width: 8px;
+}
+.console-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.console-body::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}

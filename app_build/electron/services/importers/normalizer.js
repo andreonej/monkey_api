@@ -1,3 +1,13 @@
+function migrateObjectToArray(obj) {
+  if (!obj) return [];
+  if (Array.isArray(obj)) return obj;
+  return Object.entries(obj).map(([key, value]) => ({
+    name: key,
+    value: value,
+    disabled: false
+  }));
+}
+
 function toMonkeyRequest(input) {
   const now = new Date().toISOString();
   const warnings = input.source?.warnings || [];
@@ -13,10 +23,10 @@ function toMonkeyRequest(input) {
     request: {
       method: (input.method || 'GET').toUpperCase(),
       url: input.url || '',
-      headers: input.headers || {},
+      headers: migrateObjectToArray(input.headers),
       params: {
-        query: input.query || {},
-        path: input.pathParams || {},
+        query: migrateObjectToArray(input.query),
+        path: migrateObjectToArray(input.pathParams),
       },
       auth: input.auth || { type: 'none' },
       body: input.body || { type: 'none', content: '' },

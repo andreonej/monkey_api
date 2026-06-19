@@ -47,7 +47,10 @@ contextBridge.exposeInMainWorld('monkeyApi', {
   // ── HTTP Engine ──
   http: {
     send: (request, variables) => ipcRenderer.invoke('http:send', { request, variables }),
+    onRequestResponseLog: (callback) => ipcRenderer.on('request-response-log', (_, log) => callback(log)),
   },
+  // Alias for backward compatibility – allows window.monkeyApi.onRequestResponseLog usage.
+  onRequestResponseLog: (callback) => ipcRenderer.on('request-response-log', (_, log) => callback(log)),
 
   // ── Script Runner ──
   script: {

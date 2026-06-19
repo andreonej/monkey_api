@@ -30,6 +30,8 @@ function createWindow() {
       sandbox: false,
     },
   });
+  // Expose the main window globally for IPC log broadcasting
+  global.mainWindow = mainWindow;
 
   const isDev = !app.isPackaged;
   if (isDev) {

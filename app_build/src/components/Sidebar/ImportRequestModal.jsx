@@ -95,7 +95,7 @@ export default function ImportRequestModal({ onClose, defaultTargetPath }) {
 
   return (
     <div className="modal-overlay" style={{ zIndex: 1001 }}>
-      <div className="modal-content" style={{ width: '800px', maxWidth: '90vw', maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
+      <div className="modal-content" style={{ width: '50vw', minWidth: '600px', maxWidth: '90vw', maxHeight: '90vh', display: 'flex', flexDirection: 'column', height: 'auto', padding: '20px', borderRadius: '12px', background: 'var(--bg-primary, #fff)', boxShadow: '0 8px 32px rgba(0,0,0,0.12)' }}>
         <div className="modal-header">
           <h2 className="modal-title">Import Request</h2>
           <button className="btn-icon" onClick={onClose}>

@@ -11,8 +11,20 @@ export default function HeadersEditor() {
   const headersObj = activeRequest.request?.headers || {};
 
   const getKVList = (obj) => {
-    const list = Object.entries(obj).map(([k, v]) => ({ key: k, value: v }));
-    return [...list, { key: '', value: '' }];
+    if (Array.isArray(obj)) {
+      const list = obj.map(item => ({
+        key: item.name || '',
+        value: item.value || '',
+        disabled: !!item.disabled,
+      }));
+      return [...list, { key: '', value: '', disabled: false }];
+    }
+    const list = Object.entries(obj).map(([k, v]) => ({
+      key: k,
+      value: v,
+      disabled: false,
+    }));
+    return [...list, { key: '', value: '', disabled: false }];
   };
 
   const [list, setList] = useState(() => getKVList(headersObj));
@@ -22,16 +34,20 @@ export default function HeadersEditor() {
   }, [headersObj]);
 
   const saveHeaders = (updatedList) => {
-    const obj = {};
+    const arr = [];
     for (const item of updatedList) {
       if (item.key.trim()) {
-        obj[item.key.trim()] = item.value;
+        arr.push({
+          name: item.key.trim(),
+          value: item.value,
+          disabled: !!item.disabled,
+        });
       }
     }
     updateRequest({
       request: {
-        headers: obj
-      }
+        headers: arr,
+      },
     });
   };
 
@@ -40,7 +56,7 @@ export default function HeadersEditor() {
     updated[idx][field] = value;
 
     if (idx === list.length - 1 && (updated[idx].key || updated[idx].value)) {
-      updated.push({ key: '', value: '' });
+      updated.push({ key: '', value: '', disabled: false });
     }
 
     setList(updated);
@@ -50,7 +66,7 @@ export default function HeadersEditor() {
   const handleRemove = (idx) => {
     const updated = list.filter((_, i) => i !== idx);
     if (updated.length === 0 || updated[updated.length - 1].key !== '' || updated[updated.length - 1].value !== '') {
-      updated.push({ key: '', value: '' });
+      updated.push({ key: '', value: '', disabled: false });
     }
     setList(updated);
     saveHeaders(updated);
@@ -60,6 +76,7 @@ export default function HeadersEditor() {
     <div className="flex flex-col h-full p-md">
       <div className="flex-grow overflow-auto flex flex-col gap-xs pr-xs">
         <div className="flex items-center gap-sm text-xs font-semibold pb-xs" style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-tertiary)' }}>
+          <div style={{ width: '20px' }}></div>
           <div style={{ flex: 1 }}>Header Name</div>
           <div style={{ flex: 1 }}>Value</div>
           <div style={{ width: '32px' }} />
@@ -67,6 +84,17 @@ export default function HeadersEditor() {
 
         {list.map((item, idx) => (
           <div key={idx} className="flex items-center gap-sm">
+            <input
+              type="checkbox"
+              checked={!item.disabled}
+              onChange={(e) => {
+                const updated = [...list];
+                // Invert logic: checkbox indicates enabled state
+                updated[idx].disabled = !e.target.checked;
+                setList(updated);
+                saveHeaders(updated);
+              }}
+            />
             <input
               placeholder="e.g. Content-Type"
               value={item.key}

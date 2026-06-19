@@ -5,6 +5,7 @@ import ResponseHeaders from './ResponseHeaders';
 import ResponseMeta from './ResponseMeta';
 import TestResults from './TestResults';
 import { Terminal, Code, AlignJustify, Award, AlertCircle } from 'lucide-react';
+import RequestResponseConsole from '../Console/RequestResponseConsole';
 
 export default function ResponseViewer() {
   const {
@@ -91,6 +92,14 @@ export default function ResponseViewer() {
           <Terminal size={13} />
           Console ({consoleLogs.length})
         </button>
+        <button
+          className={`tab-item ${activeResponseTab === 'log' ? 'active' : ''}`}
+          onClick={() => setResponseTab('log')}
+          style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
+        >
+          <Code size={13} />
+          Log
+        </button>
       </div>
 
       {/* ── Active Tab Component ── */}
@@ -99,6 +108,7 @@ export default function ResponseViewer() {
         {activeResponseTab === 'headers' && <ResponseHeaders headers={response.headers} />}
         {activeResponseTab === 'tests' && <TestResults testResults={testResults} />}
         {activeResponseTab === 'console' && <ConsoleLogsViewer logs={consoleLogs} />}
+        {activeResponseTab === 'log' && <RequestResponseConsole />}
       </div>
     </div>
   );
