@@ -54,4 +54,13 @@ contextBridge.exposeInMainWorld('monkeyApi', {
     runPreRequest: (script, request, variables) => ipcRenderer.invoke('script:runPreRequest', { script, request, variables }),
     runPostResponse: (script, response, request, variables) => ipcRenderer.invoke('script:runPostResponse', { script, response, request, variables }),
   },
+
+  // ── Imports ──
+  import: {
+    preview: (payload) => ipcRenderer.invoke('import:preview', payload),
+    commit: (payload) => ipcRenderer.invoke('import:commit', payload),
+    cloneRequest: (payload) => ipcRenderer.invoke('import:cloneRequest', payload),
+    selectFile: (options) => ipcRenderer.invoke('import:selectFile', options),
+    selectDirectory: (options) => ipcRenderer.invoke('import:selectDirectory', options),
+  },
 });

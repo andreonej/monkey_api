@@ -4,6 +4,7 @@ const fileManager = require('./services/fileManager');
 const workspaceManager = require('./services/workspaceManager');
 const httpEngine = require('./services/httpEngine');
 const scriptRunner = require('./services/scriptRunner');
+const importService = require('./services/importers/importService');
 
 let mainWindow;
 
@@ -171,4 +172,35 @@ ipcMain.handle('script:runPreRequest', async (_, { script, request, variables })
 
 ipcMain.handle('script:runPostResponse', async (_, { script, response, request, variables }) => {
   return scriptRunner.runPostResponse(script, response, request, variables);
+});
+
+// ──────────────────────────────────────────────
+// IPC Handlers — Imports
+// ──────────────────────────────────────────────
+ipcMain.handle('import:preview', async (_, payload) => {
+  return importService.preview(payload);
+});
+
+ipcMain.handle('import:commit', async (_, payload) => {
+  return importService.commit(payload);
+});
+
+ipcMain.handle('import:cloneRequest', async (_, payload) => {
+  return importService.cloneRequest(payload);
+});
+
+ipcMain.handle('import:selectFile', async (_, options) => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    properties: ['openFile'],
+    ...options
+  });
+  return result.canceled ? null : result.filePaths[0];
+});
+
+ipcMain.handle('import:selectDirectory', async (_, options) => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    properties: ['openDirectory'],
+    ...options
+  });
+  return result.canceled ? null : result.filePaths[0];
 });

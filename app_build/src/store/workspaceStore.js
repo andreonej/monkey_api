@@ -182,6 +182,38 @@ const useWorkspaceStore = create((set, get) => ({
     }
   },
 
+  previewImport: async (payload) => {
+    try {
+      return await api.import.preview(payload);
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  },
+
+  commitImport: async (payload) => {
+    try {
+      const result = await api.import.commit(payload);
+      if (result.success) {
+        await get().refreshProject();
+      }
+      return result;
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  },
+
+  cloneRequest: async (sourcePath, targetPath, name) => {
+    try {
+      const result = await api.import.cloneRequest({ sourcePath, targetPath, name });
+      if (result.success) {
+        await get().refreshProject();
+      }
+      return result;
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  },
+
   /**
    * Delete an item (file or folder)
    */

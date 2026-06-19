@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { ChevronRight, Folder, FolderOpen, Trash2, Edit3, FilePlus, FolderPlus } from 'lucide-react';
+import { ChevronRight, Folder, FolderOpen, Trash2, Edit3, FilePlus, FolderPlus, Copy, Download } from 'lucide-react';
 import useWorkspaceStore from '../../store/workspaceStore';
+import ImportRequestModal from './ImportRequestModal';
 
 /**
  * TreeItem — Individual node in the project tree (folder or request)
@@ -11,7 +12,8 @@ export default function TreeItem({ item, depth, onSelect, activeId }) {
   const [contextMenu, setContextMenu] = useState(null);
   const [isRenaming, setIsRenaming] = useState(false);
   const [newName, setNewName] = useState(item.name);
-  const { deleteItem, renameItem, createFolder, createRequest } = useWorkspaceStore();
+  const [showImportModal, setShowImportModal] = useState(false);
+  const { deleteItem, renameItem, createFolder, createRequest, refreshProject } = useWorkspaceStore();
 
   const isFolder = item.type === 'folder';
   const isActive = item.path === activeId;
@@ -53,6 +55,23 @@ export default function TreeItem({ item, depth, onSelect, activeId }) {
     setContextMenu(null);
     const name = prompt('Request name:');
     if (name) await createRequest(item.path, name, 'GET');
+  };
+
+  const handleClone = async () => {
+    setContextMenu(null);
+    try {
+      const res = await window.monkeyApi.import.cloneRequest({
+        sourcePath: item.path,
+        targetPath: item.path.substring(0, item.path.lastIndexOf('\\')) || item.path.substring(0, item.path.lastIndexOf('/')) // parent path
+      });
+      if (res.success) {
+        await refreshProject(useWorkspaceStore.getState().activeProject.path);
+      } else {
+        alert('Failed to clone request: ' + res.error);
+      }
+    } catch (err) {
+      alert('Error: ' + err.message);
+    }
   };
 
   const methodColor = item.method
@@ -161,8 +180,18 @@ export default function TreeItem({ item, depth, onSelect, activeId }) {
                   <FolderPlus size={14} />
                   New Folder
                 </button>
+                <button className="context-menu-item" onClick={() => { setShowImportModal(true); setContextMenu(null); }}>
+                  <Download size={14} />
+                  Import...
+                </button>
                 <div className="context-menu-separator" />
               </>
+            )}
+            {!isFolder && (
+              <button className="context-menu-item" onClick={handleClone}>
+                <Copy size={14} />
+                Clone
+              </button>
             )}
             <button
               className="context-menu-item"
@@ -184,6 +213,15 @@ export default function TreeItem({ item, depth, onSelect, activeId }) {
             onClick={() => setContextMenu(null)}
           />
         </>
+      )}
+
+      {showImportModal && (
+        <React.Suspense fallback={null}>
+          <ImportRequestModal 
+            defaultTargetPath={item.path} 
+            onClose={() => setShowImportModal(false)} 
+          />
+        </React.Suspense>
       )}
     </div>
   );

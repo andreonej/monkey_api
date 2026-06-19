@@ -2,7 +2,7 @@ import React from 'react';
 import useRequestStore from '../../store/requestStore';
 import useResponseStore from '../../store/responseStore';
 import useEnvironmentStore from '../../store/environmentStore';
-import { Send, Save, Loader2 } from 'lucide-react';
+import { Send, Save, Loader2, Copy } from 'lucide-react';
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 
@@ -78,15 +78,41 @@ export default function UrlBar() {
         style={{ height: '36px', fontSize: '0.88rem' }}
       />
 
+      {/* Clone Button */}
+      <button
+        className="btn btn-ghost flex items-center gap-xs tooltip"
+        data-tooltip="Clone Request"
+        onClick={async () => {
+          try {
+            const res = await window.monkeyApi.import.cloneRequest({
+              sourcePath: activeRequest.meta.path,
+              targetPath: activeRequest.meta.path.substring(0, activeRequest.meta.path.lastIndexOf('\\')) || activeRequest.meta.path.substring(0, activeRequest.meta.path.lastIndexOf('/'))
+            });
+            if (res.success) {
+              const { refreshProject } = useWorkspaceStore.getState();
+              await refreshProject(useWorkspaceStore.getState().activeProject.path);
+            } else {
+              alert('Failed to clone request: ' + res.error);
+            }
+          } catch (err) {
+            alert('Error: ' + err.message);
+          }
+        }}
+        disabled={!activeRequest.meta?.path}
+        style={{ height: '36px' }}
+      >
+        <Copy size={16} />
+      </button>
+
       {/* Save Button */}
       <button
-        className="btn btn-ghost flex items-center gap-xs"
+        className="btn btn-ghost flex items-center gap-xs tooltip"
+        data-tooltip="Save Request"
         onClick={saveRequest}
         disabled={currentTab && !currentTab.isDirty}
         style={{ height: '36px', opacity: currentTab?.isDirty ? 1 : 0.5 }}
       >
         <Save size={16} />
-        Save
       </button>
 
       {/* Send Button */}

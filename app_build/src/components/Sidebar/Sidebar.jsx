@@ -3,6 +3,7 @@ import WorkspaceSelector from './WorkspaceSelector';
 import ProjectTree from './ProjectTree';
 import EnvironmentSelector from '../Environment/EnvironmentSelector';
 import ProjectSettingsModal from './ProjectSettingsModal';
+import ImportRequestModal from './ImportRequestModal';
 import useWorkspaceStore from '../../store/workspaceStore';
 import useRequestStore from '../../store/requestStore';
 import { Plus, FolderPlus, FilePlus, Settings } from 'lucide-react';
@@ -16,6 +17,7 @@ export default function Sidebar() {
   const { newRequest } = useRequestStore();
   const [showNewMenu, setShowNewMenu] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
 
   return (
     <aside className="sidebar">
@@ -36,12 +38,19 @@ export default function Sidebar() {
             </button>
             <button
               className="btn-icon tooltip"
+              data-tooltip="Import Request"
+              onClick={() => setShowImportModal(true)}
+            >
+              <FolderPlus size={16} />
+            </button>
+            <button
+              className="btn-icon tooltip"
               data-tooltip="New Request"
               onClick={() => newRequest()}
             >
               <FilePlus size={16} />
             </button>
-            <NewItemMenu parentPath={activeProject.path} />
+            <NewItemMenu parentPath={activeProject.path} onImport={() => setShowImportModal(true)} />
           </div>
         </div>
       )}
@@ -65,6 +74,9 @@ export default function Sidebar() {
 
       {showSettingsModal && (
         <ProjectSettingsModal onClose={() => setShowSettingsModal(false)} />
+      )}
+      {showImportModal && (
+        <ImportRequestModal onClose={() => setShowImportModal(false)} />
       )}
     </aside>
   );
@@ -142,7 +154,7 @@ function ProjectList() {
 /**
  * NewItemMenu — Dropdown for creating new folders/requests
  */
-function NewItemMenu({ parentPath }) {
+function NewItemMenu({ parentPath, onImport }) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState(null); // 'folder' | 'request'
   const [name, setName] = useState('');
@@ -203,6 +215,14 @@ function NewItemMenu({ parentPath }) {
             >
               <FilePlus size={14} />
               New Request
+            </button>
+            <div className="context-menu-separator" />
+            <button
+              className="context-menu-item"
+              onClick={() => { onImport && onImport(); setOpen(false); }}
+            >
+              <FilePlus size={14} />
+              Import...
             </button>
           </div>
           <div
