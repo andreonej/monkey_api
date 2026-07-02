@@ -4,3 +4,4 @@ app_build/node_modules/
 app_build/renderer.log
 app_build/*.log
 *.log
+.vscode/settings.json
