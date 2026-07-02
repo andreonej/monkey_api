@@ -25,3 +25,17 @@
   background-color: var(--accent-primary);
   color: white;
 }
+
+.import-modal {
+  width: 70%;
+  max-width: 90vw;
+  height: 80vh;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--bg-primary, #fff);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+}
+

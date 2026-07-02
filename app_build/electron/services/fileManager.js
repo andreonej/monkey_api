@@ -459,6 +459,41 @@ function updateProject(projectPath, settings) {
   }
 }
 
+/**
+ * Move a file or folder to a different directory
+ */
+function moveItem(sourcePath, targetDir) {
+  try {
+    if (!fs.existsSync(sourcePath)) {
+      return { success: false, error: 'Source item does not exist' };
+    }
+
+    let finalTargetDir = targetDir;
+    if (fs.existsSync(targetDir)) {
+      const targetStat = fs.statSync(targetDir);
+      if (!targetStat.isDirectory()) {
+        finalTargetDir = path.dirname(targetDir);
+      }
+    }
+
+    const baseName = path.basename(sourcePath);
+    const newPath = path.join(finalTargetDir, baseName);
+
+    if (sourcePath === newPath) {
+      return { success: true, data: { path: newPath } };
+    }
+
+    if (fs.existsSync(newPath)) {
+      return { success: false, error: `An item named "${baseName}" already exists in the destination` };
+    }
+
+    fs.renameSync(sourcePath, newPath);
+    return { success: true, data: { path: newPath } };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
 module.exports = {
   readWorkspace,
   readProject,
@@ -474,4 +509,5 @@ module.exports = {
   saveEnvironment,
   deleteEnvironment,
   updateProject,
+  moveItem,
 };

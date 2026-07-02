@@ -18,10 +18,11 @@ export default function UrlBar() {
 
   const { method = 'GET', url = '' } = activeRequest.request || {};
 
-  const handleMethodChange = (e) => {
+  const handleMethodChange = async (e) => {
     updateRequest({
       request: { method: e.target.value }
     });
+    await saveRequest();
   };
 
   const handleUrlChange = (e) => {

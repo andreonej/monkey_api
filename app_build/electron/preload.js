@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('monkeyApi', {
     renameItem: (oldPath, newName) => ipcRenderer.invoke('fs:renameItem', { oldPath, newName }),
     deleteItem: (itemPath) => ipcRenderer.invoke('fs:deleteItem', itemPath),
     updateProject: (projectPath, settings) => ipcRenderer.invoke('fs:updateProject', { projectPath, settings }),
+    moveItem: (sourcePath, targetDir) => ipcRenderer.invoke('fs:moveItem', { sourcePath, targetDir }),
   },
 
   // ── Environment ──

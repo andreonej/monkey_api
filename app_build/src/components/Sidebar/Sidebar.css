@@ -131,6 +131,11 @@
   color: var(--accent-primary);
 }
 
+.tree-item.drag-over {
+  border: 1px dashed var(--accent-primary);
+  background: var(--accent-primary-15);
+}
+
 .tree-item-chevron {
   width: 16px;
   height: 16px;

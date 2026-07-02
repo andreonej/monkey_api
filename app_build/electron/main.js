@@ -143,6 +143,10 @@ ipcMain.handle('fs:updateProject', async (_, { projectPath, settings }) => {
   return fileManager.updateProject(projectPath, settings);
 });
 
+ipcMain.handle('fs:moveItem', async (_, { sourcePath, targetDir }) => {
+  return fileManager.moveItem(sourcePath, targetDir);
+});
+
 // ──────────────────────────────────────────────
 // IPC Handlers — Environment
 // ──────────────────────────────────────────────

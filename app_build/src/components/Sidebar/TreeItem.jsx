@@ -13,6 +13,7 @@ export default function TreeItem({ item, depth, onSelect, activeId }) {
   const [isRenaming, setIsRenaming] = useState(false);
   const [newName, setNewName] = useState(item.name);
   const [showImportModal, setShowImportModal] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
   const { deleteItem, renameItem, createFolder, createRequest, refreshProject } = useWorkspaceStore();
 
   const isFolder = item.type === 'folder';
@@ -81,10 +82,48 @@ export default function TreeItem({ item, depth, onSelect, activeId }) {
   return (
     <div className="animate-fadeIn">
       <button
-        className={`tree-item ${isActive ? 'active' : ''}`}
+        className={`tree-item ${isActive ? 'active' : ''} ${isDragOver ? 'drag-over' : ''}`}
         style={{ '--depth': depth }}
         onClick={handleClick}
         onContextMenu={handleContextMenu}
+        draggable
+        onDragStart={(e) => {
+          e.stopPropagation();
+          e.dataTransfer.setData('text/plain', item.path);
+          e.dataTransfer.effectAllowed = 'move';
+        }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!isDragOver) {
+            setIsDragOver(true);
+          }
+        }}
+        onDragLeave={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (isDragOver) {
+            setIsDragOver(false);
+          }
+        }}
+        onDrop={async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setIsDragOver(false);
+          const sourcePath = e.dataTransfer.getData('text/plain');
+          if (sourcePath && sourcePath !== item.path) {
+            try {
+              const res = await window.monkeyApi.fs.moveItem(sourcePath, item.path);
+              if (res.success) {
+                await refreshProject();
+              } else {
+                alert(res.error);
+              }
+            } catch (err) {
+              alert('Error moving item: ' + err.message);
+            }
+          }
+        }}
       >
         {/* Chevron (only for folders) */}
         {isFolder ? (

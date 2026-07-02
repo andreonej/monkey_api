@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import useWorkspaceStore from '../../store/workspaceStore';
 import { X } from 'lucide-react';
+import './ProjectSettingsModal.css';
 
 const PLACEHOLDER_PRE_SCRIPT = `// ============================================================
 // EJEMPLO: Obtener token de autenticación y guardarlo en vars

@@ -3,16 +3,16 @@ import useRequestStore from '../../store/requestStore';
 import { Trash2 } from 'lucide-react';
 
 export default function ParamsEditor() {
-  const { getActiveRequest, updateRequest } = useRequestStore();
+  const { getActiveRequest, updateRequest, activeTabId } = useRequestStore();
   const activeRequest = getActiveRequest();
 
   const [activeTab, setActiveTab] = useState('query'); // 'query' | 'path'
 
   if (!activeRequest) return null;
 
-  const { params = { query: {}, path: {} } } = activeRequest.request || {};
-  const queryParamsObj = params.query || {};
-  const pathParamsObj = params.path || {};
+  const { params = { query: [], path: [] } } = activeRequest.request || {};
+  const queryParamsObj = params.query || [];
+  const pathParamsObj = params.path || [];
 
   // Convert object or array to key-value list
   const getKVList = (obj) => {
@@ -33,17 +33,14 @@ export default function ParamsEditor() {
 
   useEffect(() => {
     setQueryList(getKVList(queryParamsObj));
-  }, [JSON.stringify(queryParamsObj)]);
-
-  useEffect(() => {
     setPathList(getKVList(pathParamsObj));
-  }, [JSON.stringify(pathParamsObj)]);
+  }, [activeTabId]);
 
   const saveParams = (list, type) => {
     // Build array of parameter objects, preserving disabled entries
     const arr = [];
     for (const item of list) {
-      if (item.key.trim()) {
+      if (item.key.trim() || item.value.trim()) {
         arr.push({
           name: item.key.trim(),
           value: item.value,
@@ -65,22 +62,19 @@ export default function ParamsEditor() {
     const updated = [...list];
     updated[index][field] = value;
 
-    // If typing in the last blank row and both fields are filled, add a new blank row
-    if (index === list.length - 1 && updated[index].key.trim() && updated[index].value.trim()) {
-      updated.push({ key: '', value: '' });
+    // If typing in the last blank row, add a new blank row
+    if (index === list.length - 1 && (updated[index].key || updated[index].value)) {
+      updated.push({ key: '', value: '', disabled: false });
     }
 
     setList(updated);
-  };
-
-  const handleBlur = (list, type) => {
-    saveParams(list, type);
+    saveParams(updated, type);
   };
 
   const handleRemove = (list, setList, index, type) => {
     const updated = list.filter((_, i) => i !== index);
     if (updated.length === 0 || updated[updated.length - 1].key !== '' || updated[updated.length - 1].value !== '') {
-      updated.push({ key: '', value: '' });
+      updated.push({ key: '', value: '', disabled: false });
     }
     setList(updated);
     saveParams(updated, type);
@@ -112,6 +106,7 @@ export default function ParamsEditor() {
       {/* Editor list */}
       <div className="flex-1 overflow-auto flex flex-col gap-xs pr-xs">
         <div className="flex items-center gap-sm text-xs font-semibold pb-xs" style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-tertiary)' }}>
+          <div style={{ width: '20px' }}></div>
           <div style={{ flex: 1 }}>Parameter Key</div>
           <div style={{ flex: 1 }}>Value</div>
           <div style={{ width: '32px' }} />
@@ -119,22 +114,20 @@ export default function ParamsEditor() {
 
         {currentList.map((item, idx) => (
           <div key={idx} className="flex items-center gap-sm">
-              <input
-                type="checkbox"
-                checked={!item.disabled}
-                onChange={(e) => {
-                  const updated = [...currentList];
-                  // Invert logic: checkbox indicates enabled state
-                  updated[idx].disabled = !e.target.checked;
-                  currentSetList(updated);
-                  saveParams(updated, activeTab);
-                }}
-              />
+            <input
+              type="checkbox"
+              checked={!item.disabled}
+              onChange={(e) => {
+                const updated = [...currentList];
+                updated[idx].disabled = !e.target.checked;
+                currentSetList(updated);
+                saveParams(updated, activeTab);
+              }}
+            />
             <input
               placeholder="Key"
               value={item.key}
               onChange={(e) => handleChange(currentList, currentSetList, idx, 'key', e.target.value, activeTab)}
-              onBlur={() => handleBlur(currentList, activeTab)}
               className="mono"
               style={{ flex: 1, fontSize: '0.8rem', padding: '5px 8px' }}
             />
@@ -142,7 +135,6 @@ export default function ParamsEditor() {
               placeholder="Value"
               value={item.value}
               onChange={(e) => handleChange(currentList, currentSetList, idx, 'value', e.target.value, activeTab)}
-              onBlur={() => handleBlur(currentList, activeTab)}
               className="mono"
               style={{ flex: 1, fontSize: '0.8rem', padding: '5px 8px' }}
             />

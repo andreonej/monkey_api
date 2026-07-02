@@ -34,10 +34,66 @@ export default function BodyEditor() {
     });
   };
 
+  const handleFormat = () => {
+    if (bodyType === 'json') {
+      try {
+        const formatted = JSON.stringify(JSON.parse(content), null, 2);
+        updateRequest({
+          request: {
+            body: {
+              ...body,
+              content: formatted
+            }
+          }
+        });
+      } catch (err) {
+        alert('Invalid JSON: ' + err.message);
+      }
+    } else if (bodyType === 'xml') {
+      try {
+        let formatted = '';
+        let reg = /(>)(<)(\/*)/g;
+        let xml = content.replace(reg, '$1\r\n$2$3');
+        let pad = 0;
+        xml.split('\r\n').forEach((node) => {
+          let indent = 0;
+          if (node.match(/.+<\/\w[^>]*>$/)) {
+            indent = 0;
+          } else if (node.match(/^<\/\w/)) {
+            if (pad !== 0) {
+              pad -= 1;
+            }
+          } else if (node.match(/^<\w([^>]*[^\/])?>$/)) {
+            indent = 1;
+          } else {
+            indent = 0;
+          }
+
+          let padding = '';
+          for (let i = 0; i < pad; i++) {
+            padding += '  ';
+          }
+          formatted += padding + node + '\r\n';
+          pad += indent;
+        });
+        updateRequest({
+          request: {
+            body: {
+              ...body,
+              content: formatted.trim()
+            }
+          }
+        });
+      } catch (err) {
+        alert('Failed to format XML: ' + err.message);
+      }
+    }
+  };
+
   return (
     <div className="flex flex-col h-full p-md">
       {/* Body Type Header */}
-      <div className="flex items-center gap-md mb-md pb-sm" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+      <div className="flex items-center gap-md mb-md pb-sm" style={{ borderBottom: '1px solid var(--border-subtle)', width: '100%' }}>
         <label className="text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>
           Body Type
         </label>
@@ -52,6 +108,16 @@ export default function BodyEditor() {
           <option value="text">Text (text/plain)</option>
           <option value="xml">XML (application/xml)</option>
         </select>
+
+        {(bodyType === 'json' || bodyType === 'xml') && (
+          <button
+            className="btn btn-ghost"
+            style={{ padding: '4px 10px', fontSize: '0.8rem', marginLeft: 'auto', border: '1px solid var(--border-subtle)' }}
+            onClick={handleFormat}
+          >
+            Format
+          </button>
+        )}
       </div>
 
       {/* Editor Content */}

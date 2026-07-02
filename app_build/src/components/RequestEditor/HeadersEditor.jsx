@@ -3,12 +3,12 @@ import useRequestStore from '../../store/requestStore';
 import { Trash2 } from 'lucide-react';
 
 export default function HeadersEditor() {
-  const { getActiveRequest, updateRequest } = useRequestStore();
+  const { getActiveRequest, updateRequest, activeTabId } = useRequestStore();
   const activeRequest = getActiveRequest();
 
   if (!activeRequest) return null;
 
-  const headersObj = activeRequest.request?.headers || {};
+  const headersObj = activeRequest.request?.headers || [];
 
   const getKVList = (obj) => {
     if (Array.isArray(obj)) {
@@ -31,12 +31,12 @@ export default function HeadersEditor() {
 
   useEffect(() => {
     setList(getKVList(headersObj));
-  }, [headersObj]);
+  }, [activeTabId]);
 
   const saveHeaders = (updatedList) => {
     const arr = [];
     for (const item of updatedList) {
-      if (item.key.trim()) {
+      if (item.key.trim() || item.value.trim()) {
         arr.push({
           name: item.key.trim(),
           value: item.value,

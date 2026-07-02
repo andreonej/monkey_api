@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import useWorkspaceStore from './workspaceStore';
 
 /**
  * Request Store — Manages the currently active request(s), tabs, and editing state
@@ -134,6 +135,8 @@ const useRequestStore = create((set, get) => ({
       if (result.success) {
         const newTabs = openTabs.map((t) => (t.id === activeTabId ? { ...t, isDirty: false } : t));
         set({ openTabs: newTabs });
+        // Refresh project tree to update sidebar method badges/names
+        await useWorkspaceStore.getState().refreshProject();
       }
     } catch (error) {
       console.error('Failed to save request:', error);
