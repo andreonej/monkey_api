@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "npm run dev --prefix app_build",
     "build": "npm run build --prefix app_build",
-    "install": "npm install --prefix app_build"
+    "install": "npm install --prefix app_build",
+    "test": "npm run test --prefix app_build"
   }
 }

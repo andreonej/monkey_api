@@ -174,17 +174,46 @@ function NewItemMenu({ parentPath, onImport }) {
 
   if (mode) {
     return (
-      <div className="sidebar-inline-create animate-fadeIn">
-        <input
-          autoFocus
-          placeholder={mode === 'folder' ? 'Folder name...' : 'Request name...'}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') handleCreate();
-            if (e.key === 'Escape') { setMode(null); setOpen(false); }
-          }}
-          onBlur={() => { if (!name.trim()) { setMode(null); setOpen(false); } }}
+      <div className="relative">
+        <button
+          className="btn-icon tooltip"
+          data-tooltip={mode === 'folder' ? 'New Folder' : 'New Request'}
+          onClick={() => setMode(null)}
+        >
+          {mode === 'folder' ? <FolderPlus size={16} /> : <FilePlus size={16} />}
+        </button>
+        <div className="sidebar-create-popover animate-fadeIn">
+          <input
+            autoFocus
+            placeholder={mode === 'folder' ? 'Folder name...' : 'Request name...'}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') handleCreate();
+              if (e.key === 'Escape') { setName(''); setMode(null); setOpen(false); }
+            }}
+          />
+          <div className="sidebar-create-actions">
+            <button
+              className="btn btn-ghost"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => { setName(''); setMode(null); setOpen(false); }}
+            >
+              Cancel
+            </button>
+            <button
+              className="btn btn-primary"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleCreate}
+              disabled={!name.trim()}
+            >
+              Create
+            </button>
+          </div>
+        </div>
+        <div
+          className="context-menu-backdrop"
+          onClick={() => { setName(''); setMode(null); setOpen(false); }}
         />
       </div>
     );

@@ -51,6 +51,44 @@ const DEFAULT_REQUEST = {
   tests: '',
 };
 
+function cloneDefaultRequest() {
+  const now = new Date().toISOString();
+  return {
+    ...DEFAULT_REQUEST,
+    meta: {
+      ...DEFAULT_REQUEST.meta,
+      created: now,
+      updated: now,
+    },
+    request: {
+      ...DEFAULT_REQUEST.request,
+      headers: [],
+      params: { query: [], path: [] },
+      auth: { ...DEFAULT_REQUEST.request.auth },
+      body: { ...DEFAULT_REQUEST.request.body },
+    },
+    scripts: { ...DEFAULT_REQUEST.scripts },
+  };
+}
+
+async function createUniqueRequestFile(parentPath, requestData) {
+  const baseName = requestData.meta?.name?.trim() || 'New Request';
+  const method = requestData.request?.method || 'GET';
+
+  for (let index = 1; index <= 50; index += 1) {
+    const name = index === 1 ? baseName : `${baseName} ${index}`;
+    const result = await api.fs.createRequest(parentPath, name, method);
+    if (result.success) {
+      return { ...result, name };
+    }
+    if (!String(result.error || '').toLowerCase().includes('already exists')) {
+      return result;
+    }
+  }
+
+  return { success: false, error: 'Could not create a unique request file name' };
+}
+
 // ---------------------------------------------------------------------------
 // Zustand store definition
 // ---------------------------------------------------------------------------
@@ -119,7 +157,14 @@ const useRequestStore = create((set, get) => ({
     const current = requestData[activeTabId] || DEFAULT_REQUEST;
     const updated = deepMerge(current, updates);
     const newTabs = openTabs.map((t) =>
-      t.id === activeTabId ? { ...t, isDirty: true, method: updated.request?.method || t.method } : t
+      t.id === activeTabId
+        ? {
+            ...t,
+            isDirty: true,
+            name: updated.meta?.name || t.name,
+            method: updated.request?.method || t.method,
+          }
+        : t
     );
     set({ requestData: { ...requestData, [activeTabId]: updated }, openTabs: newTabs });
   },
@@ -131,10 +176,56 @@ const useRequestStore = create((set, get) => ({
     const data = requestData[activeTabId];
     if (!data) return;
     try {
-      const result = await api.fs.writeRequest(activeTabId, data);
+      const currentTab = openTabs.find((t) => t.id === activeTabId);
+      const activeProject = useWorkspaceStore.getState().activeProject;
+      let filePath = currentTab?.path || activeTabId;
+      let finalData = data;
+
+      if (!currentTab?.path || activeTabId.startsWith('new-')) {
+        if (!activeProject?.path) {
+          console.error('Cannot save new request: no active project selected');
+          return;
+        }
+
+        const createResult = await createUniqueRequestFile(activeProject.path, data);
+        if (!createResult.success) {
+          console.error('Failed to create request file:', createResult.error);
+          return;
+        }
+
+        filePath = createResult.data.path;
+        finalData = {
+          ...data,
+          meta: {
+            ...data.meta,
+            name: createResult.name,
+          },
+        };
+      }
+
+      const result = await api.fs.writeRequest(filePath, finalData);
       if (result.success) {
-        const newTabs = openTabs.map((t) => (t.id === activeTabId ? { ...t, isDirty: false } : t));
-        set({ openTabs: newTabs });
+        const nextRequestData = { ...requestData };
+        delete nextRequestData[activeTabId];
+        nextRequestData[filePath] = finalData;
+
+        const newTabs = openTabs.map((t) => (
+          t.id === activeTabId
+            ? {
+                ...t,
+                id: filePath,
+                path: filePath,
+                name: finalData.meta?.name || t.name,
+                method: finalData.request?.method || t.method,
+                isDirty: false,
+              }
+            : t
+        ));
+        set({
+          openTabs: newTabs,
+          activeTabId: filePath,
+          requestData: nextRequestData,
+        });
         // Refresh project tree to update sidebar method badges/names
         await useWorkspaceStore.getState().refreshProject();
       }
@@ -157,7 +248,7 @@ const useRequestStore = create((set, get) => ({
     set((state) => ({
       openTabs: [...state.openTabs, newTab],
       activeTabId: id,
-      requestData: { ...state.requestData, [id]: { ...DEFAULT_REQUEST } },
+      requestData: { ...state.requestData, [id]: cloneDefaultRequest() },
     }));
   },
 

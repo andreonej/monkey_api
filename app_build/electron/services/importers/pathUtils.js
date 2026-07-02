@@ -19,6 +19,23 @@ function ensureInsideParent(parentPath, targetPath) {
   return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
 }
 
+function sanitizeRelativeSegments(segments = []) {
+  if (!Array.isArray(segments)) return [];
+
+  return segments.map((segment) => {
+    const rawSegment = String(segment || '').trim();
+    if (!rawSegment || rawSegment === '.' || rawSegment === '..') {
+      throw new Error('Invalid import folder path');
+    }
+
+    if (path.isAbsolute(rawSegment) || rawSegment.includes('/') || rawSegment.includes('\\')) {
+      throw new Error('Invalid import folder path');
+    }
+
+    return slugifyName(rawSegment, 'folder');
+  });
+}
+
 function getUniqueRequestPath(parentPath, name) {
   const baseName = slugifyName(name);
   let filePath = path.join(parentPath, `${baseName}.monkey.json`);
@@ -47,4 +64,5 @@ module.exports = {
   getUniqueRequestPath,
   ensureDirectory,
   ensureInsideParent,
+  sanitizeRelativeSegments,
 };

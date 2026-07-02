@@ -1,22 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import './Console.css';
 import useRequestStore from '../../store/requestStore';
-// Expecting the main process to emit 'request-response-log' via preload bridge
+
 export default function RequestResponseConsole() {
   const logs = useRequestStore(state => state.logs);
-  const addLog = useRequestStore(state => state.addLog);
   const [visible, setVisible] = useState(true);
-
-  // Subscribe to IPC events from the main process and store logs in zustand.
-  useEffect(() => {
-    const handler = (log) => {
-      addLog(log);
-    };
-    if (window.monkeyApi && window.monkeyApi.onRequestResponseLog) {
-      window.monkeyApi.onRequestResponseLog(handler);
-    }
-    // No cleanup needed because the preload bridge does not expose a removal API.
-  }, []);
 
   return (
     <div className={`request-console ${visible ? 'open' : 'closed'}`}>

@@ -1,68 +1,92 @@
 # Request Editor & Sidebar Improvements Plan
 
-This plan addresses the bugs and UX enhancements requested for the Request Editor and Sidebar.
+This plan expands on the previous outline to address the remaining UI bugs and feature requests.
 
 ## Background & Problem
-1. **Keystroke Bug**: `ParamsEditor` and `HeadersEditor` recreate their lists on every keystroke because saving triggers an update that cascades into a re-render and appends blank rows automatically.
-2. **Missing Disable Option**: Currently, `headers`, `params.query`, and `params.path` are stored as JavaScript objects (`Record<string, string>`). Objects do not natively support metadata like a `disabled` state. We need to migrate the internal domain schema to an Array format: `[{ name: string, value: string, disabled: boolean }]`.
-3. **Delete Bug**: The trash button doesn't correctly sync the state because of the same object-recreation loop.
-4. **Body Formatting**: Missing a quick way to format raw JSON or XML.
-5. **Sidebar Sync**: Changing the HTTP method updates the open tab but doesn't instantly refresh the project tree on the left.
-6. **Drag and Drop**: Reorganizing folders and requests requires a filesystem `move` operation and React DnD logic in the sidebar.
+1. **Import Request Modal** is too small and appears in the project bar area, limiting usability.
+2. `ProjectSettingsModal.jsx` imports a non‑existent `ProjectSettingsModal.css`, causing a Vite build error.
+3. **Keystroke bug** – each key press in Params/Headers editors creates a new empty row.
+4. **Delete button** does not correctly remove a parameter/header.
+5. Need ability to **disable** a parameter/header without deleting it.
+6. **Body editor** lacks a format/pretty‑print button for JSON & XML.
+7. Changing the HTTP method does not instantly refresh the sidebar request badge.
+8. **Drag‑and‑drop** to move requests/folders is missing.
 
 ## Open Questions
 > [!WARNING]
-> **Schema Migration Strategy**:
-> Since existing saved requests (`.monkey.json`) have `headers` and `params` stored as objects (e.g. `"headers": { "Content-Type": "application/json" }`), we need to decide where the migration happens. I propose handling it dynamically inside `getActiveRequest()` or `normalizer.js` when reading from the file system, converting objects to arrays on-the-fly. Do you agree with backward-compatible dynamic parsing?
+> **ProjectSettingsModal styling**: Should we create a simple CSS file (`ProjectSettingsModal.css`) with basic styles, or use CSS Modules (`ProjectSettingsModal.module.css`) / CSS‑in‑JS? (Recommended: create a plain CSS file to keep consistency with other modal CSS files.)
+
+> **Import Request Modal size**: Desired dimensions – full‑screen, half‑screen, or custom width/height? (Recommended: 70% width, max‑height 80vh, centered.)
+
+> **Schema migration strategy**: We've agreed on dynamic parsing for backward compatibility. Confirm that we should implement this in `normalizer.js` as the single source of truth.
+
+> **Drag‑and‑drop implementation**: Use native HTML5 DnD API (simpler, no extra dependencies) or integrate a library like `react-beautiful-dnd`? (Recommended: native HTML5 DnD to avoid extra bundles.)
 
 ## Proposed Changes
+---
+### 1. UI/Styling Fixes
+#### 1.1 `ProjectSettingsModal.jsx`
+- **[MODIFY]** `ProjectSettingsModal.jsx` – change import to `./ProjectSettingsModal.css` (create the file).
+- **[NEW]** `ProjectSettingsModal.css` – basic modal styles (mirroring `ImportRequestModal.css`).
 
-### 1. Domain Schema Update (Applies to all files)
-Change the state format of headers and params to arrays:
-```json
-"headers": [
-  { "name": "Content-Type", "value": "application/json", "disabled": false }
-]
-```
+#### 1.2 `ImportRequestModal.jsx`
+- Adjust modal container styles to use a larger, centered layout (70% width, max‑height 80vh).
+- Add CSS class `.import-modal` in `ImportRequestModal.css` to reflect new dimensions.
+- Ensure the overlay covers the full screen and prevents interaction with the underlying sidebar.
 
-### 2. File: `normalizer.js` (and Importers)
-- **[MODIFY] normalizer.js**: Update `toMonkeyRequest` to map imported object headers/params into the new array schema.
+#### 1.3 `ImportRequestModal.css`
+- Extend with `.import-modal` and improve spacing, scrollbar styling.
 
-### 3. File: `httpEngine.js`
-- **[MODIFY] httpEngine.js**: When `sendRequest` is called, filter out `disabled === true` items and map the arrays back into standard objects that `axios` expects.
+---
+### 2. Params & Headers Editor Bug Fixes (in `ParamsEditor.jsx` & `HeadersEditor.jsx`)
+- Refactor state to store entries as an array of objects `{ name, value, disabled }`.
+- Add a checkbox to toggle `disabled`.
+- Update **onChange** handlers to **only** push a new empty row when the last row has a non‑empty `name` **or** `value`.
+- Implement **delete** button that removes the specific entry from the array.
+- Ensure the store (`useRequestStore`) persists the new array schema.
 
-### 4. File: `ParamsEditor.jsx` & `HeadersEditor.jsx`
-- **[MODIFY] ParamsEditor.jsx** and **HeadersEditor.jsx**: 
-  - Stop using the `getKVList` translation. Bind directly to the array from the store.
-  - Fix the keystroke bug by only appending a blank row when the last row is being typed in, and debouncing or handling the save to avoid infinite loops.
-  - Add a Checkbox next to the Key input to toggle the `disabled` state.
+---
+### 3. Body Formatter
+- **[MODIFY]** `BodyEditor.jsx`
+  - Add a "Format" button next to the content‑type selector.
+  - Implement `formatJSON` using `JSON.stringify(JSON.parse(content), null, 2)` with error handling.
+  - Implement `formatXML` using a simple regex‑based pretty printer.
+  - Update UI to show a success/error toast.
 
-### 5. File: `BodyEditor.jsx`
-- **[MODIFY] BodyEditor.jsx**: Add a "Format" button next to the content-type selector.
-  - For JSON: use `JSON.stringify(JSON.parse(content), null, 2)`
-  - For XML: use a simple regex-based indenter to format the text.
+---
+### 4. Sidebar Refresh on Method Change
+- **[MODIFY]** `UrlBar.jsx`
+  - After method change, call `saveRequest()` which triggers `refreshProject()` in the workspace store.
+- **[MODIFY]** `useRequestStore.js`
+  - Ensure `saveRequest` emits an event or directly invokes `window.monkeyApi.fs.refreshProject()`.
 
-### 6. File: `UrlBar.jsx` & `useRequestStore.js`
-- **[MODIFY] UrlBar.jsx**: Update `handleMethodChange` to trigger a tree refresh (or ensure `saveRequest` does it) so the sidebar immediately shows the new method badge.
-- **[MODIFY] useRequestStore.js**: Ensure `saveRequest` triggers `useWorkspaceStore.getState().refreshProject()` if the method changed.
+---
+### 5. Drag‑and‑Drop Move Items
+- **[MODIFY]** `TreeItem.jsx`
+  - Add `draggable` attribute, `onDragStart`, `onDragOver`, `onDrop` handlers.
+  - Use `dataTransfer.setData('text/plain', draggedPath)`.
+  - On drop, call `window.monkeyApi.fs.moveItem(sourcePath, targetDir)` (new IPC method).
+- **[MODIFY]** `fileManager.js` (backend) – implement `moveItem(sourcePath, targetDir)` using `fs.renameSync`.
+- **[MODIFY]** `preload.js` – expose `fs:moveItem` to renderer.
+- Refresh the sidebar after move.
 
-### 7. File: `main.js`, `preload.js` & `fileManager.js` (Backend)
-- **[MODIFY] fileManager.js**: Add a new IPC method `moveItem(sourcePath, targetDir)` that uses `fs.renameSync` to move a file/folder.
-- **[MODIFY] main.js** & **preload.js**: Expose `fs:moveItem` to the frontend.
-
-### 8. File: `Sidebar.jsx` & `TreeItem.jsx` (Frontend)
-- **[MODIFY] TreeItem.jsx**: Implement HTML5 Drag and Drop (`draggable`, `onDragStart`, `onDragOver`, `onDrop`).
-  - Drop logic: call `window.monkeyApi.fs.moveItem(draggedPath, dropTargetDir)` and then `refreshProject()`.
+---
+### 6. Schema Migration (Dynamic Parsing)
+- **[MODIFY]** `normalizer.js`
+  - When reading a saved request, detect if `headers`/`params` are objects; convert to array format on‑the‑fly.
+  - Export helper `toArray(schemaObj)`.
+- Update `toMonkeyRequest` to accept both formats.
 
 ## Verification Plan
+1. **Manual UI testing**:
+   - Open Import Request modal, verify size and scroll behavior.
+   - Add/edit/disable params and headers, ensure no ghost rows.
+   - Delete a param/header and confirm removal.
+   - Use Format button on JSON and XML bodies.
+   - Change request method and see immediate badge update in sidebar.
+   - Drag a request into a folder; confirm file moves on disk and UI refreshes.
+2. **Automated sanity checks** (if test suite exists): run `npm run lint` and `npm run build` to ensure no compile errors.
+3. **Runtime**: Run `npm run dev` and interact with the app to verify no console errors.
 
-### Automated Tests
-- Since we don't have a test suite context, all verification will be manual.
-
-### Manual Verification
-1. Create a new request, type in the Params tab. Ensure keystrokes do NOT create ghost rows.
-2. Click the trash icon on a param. Ensure it deletes cleanly.
-3. Uncheck a param, send the request, and check the timeline/server to ensure it wasn't sent.
-4. Type minified JSON in the body, click Format, ensure it expands.
-5. Drag a request file and drop it into a folder in the sidebar. Verify it moves.
-6. Change a request's method to POST, save it, and verify the Sidebar instantly reflects POST.
+---
+*Please review the open questions and confirm the proposed approach so we can proceed with implementation.*

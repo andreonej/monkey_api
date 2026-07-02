@@ -36,7 +36,9 @@ function createWindow() {
   const isDev = !app.isPackaged;
   if (isDev) {
     mainWindow.loadURL('http://localhost:5173');
-    mainWindow.webContents.openDevTools({ mode: 'detach' });
+    if (process.env.MONKEYAPI_OPEN_DEVTOOLS === '1') {
+      mainWindow.webContents.openDevTools({ mode: 'detach' });
+    }
     mainWindow.webContents.on('console-message', (event, level, message, line, sourceId) => {
       require('fs').appendFileSync('renderer.log', `[${level}] ${message} (${sourceId}:${line})\n`);
     });

@@ -171,6 +171,10 @@ function readRequest(filePath) {
  */
 function writeRequest(filePath, data) {
   try {
+    if (!String(filePath || '').endsWith('.monkey.json')) {
+      return { success: false, error: 'Request files must use the .monkey.json extension' };
+    }
+
     // Ensure the updated timestamp is set
     if (data.meta) {
       data.meta.updated = new Date().toISOString();
@@ -464,22 +468,35 @@ function updateProject(projectPath, settings) {
  */
 function moveItem(sourcePath, targetDir) {
   try {
-    if (!fs.existsSync(sourcePath)) {
+    const resolvedSource = path.resolve(sourcePath);
+    let resolvedTarget = path.resolve(targetDir);
+
+    if (!fs.existsSync(resolvedSource)) {
       return { success: false, error: 'Source item does not exist' };
     }
 
-    let finalTargetDir = targetDir;
-    if (fs.existsSync(targetDir)) {
-      const targetStat = fs.statSync(targetDir);
+    let finalTargetDir = resolvedTarget;
+    if (fs.existsSync(resolvedTarget)) {
+      const targetStat = fs.statSync(resolvedTarget);
       if (!targetStat.isDirectory()) {
-        finalTargetDir = path.dirname(targetDir);
+        finalTargetDir = path.dirname(resolvedTarget);
+      }
+    } else {
+      return { success: false, error: 'Destination does not exist' };
+    }
+
+    const sourceStat = fs.statSync(resolvedSource);
+    if (sourceStat.isDirectory()) {
+      const relativeTarget = path.relative(resolvedSource, finalTargetDir);
+      if (relativeTarget === '' || (!relativeTarget.startsWith('..') && !path.isAbsolute(relativeTarget))) {
+        return { success: false, error: 'Cannot move a folder into itself or one of its children' };
       }
     }
 
-    const baseName = path.basename(sourcePath);
+    const baseName = path.basename(resolvedSource);
     const newPath = path.join(finalTargetDir, baseName);
 
-    if (sourcePath === newPath) {
+    if (resolvedSource === newPath) {
       return { success: true, data: { path: newPath } };
     }
 
@@ -487,7 +504,7 @@ function moveItem(sourcePath, targetDir) {
       return { success: false, error: `An item named "${baseName}" already exists in the destination` };
     }
 
-    fs.renameSync(sourcePath, newPath);
+    fs.renameSync(resolvedSource, newPath);
     return { success: true, data: { path: newPath } };
   } catch (error) {
     return { success: false, error: error.message };

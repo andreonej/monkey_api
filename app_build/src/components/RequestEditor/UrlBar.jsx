@@ -2,6 +2,7 @@ import React from 'react';
 import useRequestStore from '../../store/requestStore';
 import useResponseStore from '../../store/responseStore';
 import useEnvironmentStore from '../../store/environmentStore';
+import useWorkspaceStore from '../../store/workspaceStore';
 import { Send, Save, Loader2, Copy } from 'lucide-react';
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
@@ -17,6 +18,7 @@ export default function UrlBar() {
   if (!activeRequest) return null;
 
   const { method = 'GET', url = '' } = activeRequest.request || {};
+  const requestName = activeRequest.meta?.name || currentTab?.name || 'New Request';
 
   const handleMethodChange = async (e) => {
     updateRequest({
@@ -28,6 +30,12 @@ export default function UrlBar() {
   const handleUrlChange = (e) => {
     updateRequest({
       request: { url: e.target.value }
+    });
+  };
+
+  const handleNameChange = (e) => {
+    updateRequest({
+      meta: { name: e.target.value || 'New Request' }
     });
   };
 
@@ -45,6 +53,19 @@ export default function UrlBar() {
 
   return (
     <div className="flex items-center gap-sm p-md" style={{ borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-secondary)' }}>
+      {/* Request Name */}
+      <input
+        placeholder="Request name"
+        value={requestName}
+        onChange={handleNameChange}
+        className="font-medium"
+        style={{
+          width: '170px',
+          height: '36px',
+          fontSize: '0.85rem',
+        }}
+      />
+
       {/* Method Selector */}
       <select
         value={method}
@@ -85,13 +106,15 @@ export default function UrlBar() {
         data-tooltip="Clone Request"
         onClick={async () => {
           try {
+            const sourcePath = currentTab?.path;
+            if (!sourcePath) return;
             const res = await window.monkeyApi.import.cloneRequest({
-              sourcePath: activeRequest.meta.path,
-              targetPath: activeRequest.meta.path.substring(0, activeRequest.meta.path.lastIndexOf('\\')) || activeRequest.meta.path.substring(0, activeRequest.meta.path.lastIndexOf('/'))
+              sourcePath,
+              targetPath: sourcePath.substring(0, sourcePath.lastIndexOf('\\')) || sourcePath.substring(0, sourcePath.lastIndexOf('/'))
             });
             if (res.success) {
               const { refreshProject } = useWorkspaceStore.getState();
-              await refreshProject(useWorkspaceStore.getState().activeProject.path);
+              await refreshProject();
             } else {
               alert('Failed to clone request: ' + res.error);
             }
@@ -99,7 +122,7 @@ export default function UrlBar() {
             alert('Error: ' + err.message);
           }
         }}
-        disabled={!activeRequest.meta?.path}
+        disabled={!currentTab?.path}
         style={{ height: '36px' }}
       >
         <Copy size={16} />

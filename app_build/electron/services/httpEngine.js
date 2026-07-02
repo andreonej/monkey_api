@@ -135,7 +135,19 @@ function buildBody(body, variables) {
       }
       return body.content;
     }
+    case 'form-data': {
+      if (typeof body.content === 'object') {
+        return interpolateObject(body.content, variables);
+      }
+      return body.content;
+    }
     case 'urlencoded': {
+      if (typeof body.content === 'object') {
+        return new URLSearchParams(interpolateObject(body.content, variables)).toString();
+      }
+      return interpolate(body.content || '', variables);
+    }
+    case 'form': {
       if (typeof body.content === 'object') {
         return new URLSearchParams(interpolateObject(body.content, variables)).toString();
       }
@@ -162,8 +174,10 @@ function getContentTypeForBody(body) {
     case 'text':
       return 'text/plain';
     case 'urlencoded':
+    case 'form':
       return 'application/x-www-form-urlencoded';
     case 'formdata':
+    case 'form-data':
       return 'multipart/form-data';
     default:
       return null;
@@ -285,4 +299,6 @@ module.exports = {
   interpolate,
   interpolateObject,
   resolveKVArray,
+  buildBody,
+  getContentTypeForBody,
 };

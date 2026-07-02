@@ -96,6 +96,37 @@
   padding: 5px 8px;
 }
 
+.sidebar-create-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 1001;
+  width: 240px;
+  padding: var(--space-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.sidebar-create-popover input {
+  width: 100%;
+  font-size: 0.82rem;
+  padding: 7px 9px;
+}
+
+.sidebar-create-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-xs);
+  margin-top: var(--space-sm);
+}
+
+.sidebar-create-actions .btn {
+  padding: 5px 9px;
+  font-size: 0.78rem;
+}
+
 /* ── Context Menu Backdrop ── */
 .context-menu-backdrop {
   position: fixed;

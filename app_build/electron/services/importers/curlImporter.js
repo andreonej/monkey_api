@@ -107,7 +107,7 @@ function detectBody(headers, dataParts, warnings) {
   }
 
   if (contentType.includes('application/x-www-form-urlencoded')) {
-    return { type: 'form', content };
+    return { type: 'urlencoded', content };
   }
 
   warnings.push('Body imported as raw text. Review Content-Type if needed.');

@@ -6,7 +6,12 @@ const { parsePostman } = require('./postmanImporter');
 const { parseInsomnia } = require('./insomniaImporter');
 const { parseBruno } = require('./brunoImporter');
 const { toMonkeyRequest, buildPreviewItem } = require('./normalizer');
-const { getUniqueRequestPath, ensureDirectory, ensureInsideParent } = require('./pathUtils');
+const {
+  getUniqueRequestPath,
+  ensureDirectory,
+  ensureInsideParent,
+  sanitizeRelativeSegments,
+} = require('./pathUtils');
 
 function assertTargetDirectory(targetPath) {
   if (!targetPath) throw new Error('Target path is required');
@@ -68,10 +73,17 @@ function preview(payload) {
       // Determine folder path if the importer provided one
       let reqTargetPath = targetPath;
       if (imported.folderPath && imported.folderPath.length > 0) {
-        reqTargetPath = path.join(targetPath, ...imported.folderPath);
+        const safeSegments = sanitizeRelativeSegments(imported.folderPath);
+        reqTargetPath = path.join(targetPath, ...safeSegments);
+        if (!ensureInsideParent(targetPath, reqTargetPath)) {
+          throw new Error('Invalid import folder path');
+        }
       }
       
       const targetFile = getUniqueRequestPath(reqTargetPath, request.meta.name);
+      if (!ensureInsideParent(targetPath, targetFile)) {
+        throw new Error('Invalid import target path');
+      }
       return buildPreviewItem(request, targetFile, imported.source?.warnings || []);
     });
 
@@ -108,6 +120,9 @@ function commit(payload) {
       }
 
       const dir = path.dirname(item.targetPath);
+      if (!ensureInsideParent(targetPath, dir)) {
+        throw new Error('Invalid import target path');
+      }
       ensureDirectory(dir);
       fs.writeFileSync(item.targetPath, JSON.stringify(item.request, null, 2), 'utf-8');
       

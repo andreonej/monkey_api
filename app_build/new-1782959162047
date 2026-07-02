@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "name": "New Request",
+    "description": "",
+    "seq": 1,
+    "created": "2026-07-02T02:18:59.086Z",
+    "updated": "2026-07-02T02:27:13.564Z"
+  },
+  "request": {
+    "method": "POST",
+    "url": "https://fake-json-api.mock.beeceptor.com/companies",
+    "headers": {},
+    "params": {
+      "query": [],
+      "path": []
+    },
+    "auth": {
+      "type": "none"
+    },
+    "body": {
+      "type": "none",
+      "content": ""
+    }
+  },
+  "scripts": {
+    "preRequest": "",
+    "postResponse": ""
+  },
+  "tests": ""
+}

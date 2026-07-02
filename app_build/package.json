@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
     "build": "vite build && electron-builder",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test \"electron/**/*.test.js\""
   },
   "build": {
     "appId": "com.monkeyapi.app",
@@ -16,6 +17,7 @@
     "files": [
       "dist/**",
       "electron/**",
+      "!electron/**/*.test.js",
       "package.json"
     ],
     "win": {
