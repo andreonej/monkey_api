@@ -12,7 +12,7 @@ import './Sidebar.css';
 /**
  * Sidebar — Main navigation panel with workspace/project selection and request tree
  */
-export default function Sidebar() {
+export default function Sidebar({ style }) {
   const { activeWorkspace, activeProject } = useWorkspaceStore();
   const { newRequest } = useRequestStore();
   const [showNewMenu, setShowNewMenu] = useState(false);
@@ -27,7 +27,7 @@ export default function Sidebar() {
   }, []);
 
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" style={style}>
       {/* ── Workspace Selector ── */}
       <WorkspaceSelector />
 

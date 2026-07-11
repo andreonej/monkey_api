@@ -44,6 +44,15 @@ function MainAppContent() {
   const [editorWidthPercent, setEditorWidthPercent] = useState(50);
   const [isResizing, setIsResizing] = useState(false);
 
+  // Sidebar resizer
+  const [sidebarWidth, setSidebarWidth] = useState(280);
+  const [isSidebarResizing, setIsSidebarResizing] = useState(false);
+
+  const startSidebarResizing = (e) => {
+    e.preventDefault();
+    setIsSidebarResizing(true);
+  };
+
   const startResizing = (e) => {
     e.preventDefault();
     setIsResizing(true);
@@ -57,22 +66,38 @@ function MainAppContent() {
       if (!container) return;
       const containerRect = container.getBoundingClientRect();
       const newWidthPercent = ((e.clientX - containerRect.left) / containerRect.width) * 100;
-      // Enforce bounds (e.g. 20% to 80%)
       setEditorWidthPercent(Math.max(20, Math.min(80, newWidthPercent)));
     };
 
-    const handleMouseUp = () => {
-      setIsResizing(false);
-    };
-
+    const handleMouseUp = () => setIsResizing(false);
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
-
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
     };
   }, [isResizing]);
+
+  // Sidebar resize effect
+  useEffect(() => {
+    if (!isSidebarResizing) return;
+
+    const handleMouseMove = (e) => {
+      const container = document.querySelector('.app-content');
+      if (!container) return;
+      const containerRect = container.getBoundingClientRect();
+      const newWidth = e.clientX - containerRect.left;
+      setSidebarWidth(Math.max(180, Math.min(480, newWidth)));
+    };
+
+    const handleMouseUp = () => setIsSidebarResizing(false);
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isSidebarResizing]);
 
   useEffect(() => {
     loadWorkspaces();
@@ -336,8 +361,12 @@ function MainAppContent() {
 
       {/* ── Main Content ── */}
       <div className="app-content">
-        {/* ── Sidebar ── */}
-        <Sidebar />
+        {/* ── Sidebar + its resizer ── */}
+        <Sidebar style={{ width: sidebarWidth, minWidth: sidebarWidth }} />
+        <div
+          className={`app-sidebar-resizer${isSidebarResizing ? ' resizing' : ''}`}
+          onMouseDown={startSidebarResizing}
+        />
 
         {/* ── Editor + Response ── */}
         <div className="app-main">
