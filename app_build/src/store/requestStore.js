@@ -89,6 +89,8 @@ async function createUniqueRequestFile(parentPath, requestData) {
   return { success: false, error: 'Could not create a unique request file name' };
 }
 
+let saveDebounceTimeout = null;
+
 // ---------------------------------------------------------------------------
 // Zustand store definition
 // ---------------------------------------------------------------------------
@@ -99,8 +101,11 @@ const useRequestStore = create((set, get) => ({
   requestData: {}, // { [tabId]: requestObject }
   activeEditorTab: 'params', // 'params' | 'headers' | 'auth' | 'body' | 'scripts' | 'tests'
   logs: [], // recent request/response logs (max 50)
+  autoSaveEnabled: false,
 
   // ── Actions ──
+  setAutoSave: (enabled) => set({ autoSaveEnabled: enabled }),
+
   /** Open a request file and add it as a tab */
   openRequest: async (item) => {
     const { openTabs, requestData } = get();
@@ -152,7 +157,7 @@ const useRequestStore = create((set, get) => ({
 
   /** Update the request data for the active tab */
   updateRequest: (updates) => {
-    const { activeTabId, requestData, openTabs } = get();
+    const { activeTabId, requestData, openTabs, autoSaveEnabled, saveRequest } = get();
     if (!activeTabId) return;
     const current = requestData[activeTabId] || DEFAULT_REQUEST;
     const updated = deepMerge(current, updates);
@@ -160,13 +165,22 @@ const useRequestStore = create((set, get) => ({
       t.id === activeTabId
         ? {
             ...t,
-            isDirty: true,
+            isDirty: !autoSaveEnabled,
             name: updated.meta?.name || t.name,
             method: updated.request?.method || t.method,
           }
         : t
     );
     set({ requestData: { ...requestData, [activeTabId]: updated }, openTabs: newTabs });
+
+    if (autoSaveEnabled) {
+      if (saveDebounceTimeout) clearTimeout(saveDebounceTimeout);
+      saveDebounceTimeout = setTimeout(() => {
+        if (activeTabId && !activeTabId.startsWith('new-')) {
+          saveRequest();
+        }
+      }, 800);
+    }
   },
 
   /** Save the active request to disk */

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ChevronRight, Folder, FolderOpen, Trash2, Edit3, FilePlus, FolderPlus, Copy, Download } from 'lucide-react';
 import useWorkspaceStore from '../../store/workspaceStore';
 import ImportRequestModal from './ImportRequestModal';
+import { useToast } from '../UI/ToastProvider';
 
 /**
  * TreeItem — Individual node in the project tree (folder or request)
@@ -14,7 +15,8 @@ export default function TreeItem({ item, depth, onSelect, activeId }) {
   const [newName, setNewName] = useState(item.name);
   const [showImportModal, setShowImportModal] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
-  const { deleteItem, renameItem, createFolder, createRequest, refreshProject } = useWorkspaceStore();
+  const { deleteItem, renameItem, createFolder, createRequest, refreshProject, showConfirm, closeConfirm, showPrompt, closePrompt } = useWorkspaceStore();
+  const { showToast } = useToast();
 
   const isFolder = item.type === 'folder';
   const isActive = item.path === activeId;
@@ -34,9 +36,17 @@ export default function TreeItem({ item, depth, onSelect, activeId }) {
 
   const handleDelete = async () => {
     setContextMenu(null);
-    if (confirm(`Delete "${item.name}"?`)) {
-      await deleteItem(item.path);
-    }
+    showConfirm({
+      title: 'Delete Item',
+      message: `Are you sure you want to delete "${item.name}"? This action cannot be undone.`,
+      confirmText: 'Delete',
+      isDanger: true,
+      onConfirm: async () => {
+        closeConfirm();
+        await deleteItem(item.path);
+      },
+      onCancel: () => closeConfirm(),
+    });
   };
 
   const handleRename = async () => {
@@ -48,14 +58,30 @@ export default function TreeItem({ item, depth, onSelect, activeId }) {
 
   const handleNewFolder = async () => {
     setContextMenu(null);
-    const name = prompt('Folder name:');
-    if (name) await createFolder(item.path, name);
+    showPrompt({
+      title: 'New Folder',
+      message: 'Enter folder name:',
+      placeholder: 'e.g. users',
+      onConfirm: async (name) => {
+        closePrompt();
+        await createFolder(item.path, name);
+      },
+      onCancel: () => closePrompt(),
+    });
   };
 
   const handleNewRequest = async () => {
     setContextMenu(null);
-    const name = prompt('Request name:');
-    if (name) await createRequest(item.path, name, 'GET');
+    showPrompt({
+      title: 'New Request',
+      message: 'Enter request name:',
+      placeholder: 'e.g. get-user',
+      onConfirm: async (name) => {
+        closePrompt();
+        await createRequest(item.path, name, 'GET');
+      },
+      onCancel: () => closePrompt(),
+    });
   };
 
   const handleClone = async () => {
@@ -67,11 +93,12 @@ export default function TreeItem({ item, depth, onSelect, activeId }) {
       });
       if (res.success) {
         await refreshProject(useWorkspaceStore.getState().activeProject.path);
+        showToast('Request cloned successfully', 'success');
       } else {
-        alert('Failed to clone request: ' + res.error);
+        showToast('Failed to clone request: ' + res.error, 'error');
       }
     } catch (err) {
-      alert('Error: ' + err.message);
+      showToast('Error: ' + err.message, 'error');
     }
   };
 
@@ -116,11 +143,12 @@ export default function TreeItem({ item, depth, onSelect, activeId }) {
               const res = await window.monkeyApi.fs.moveItem(sourcePath, item.path);
               if (res.success) {
                 await refreshProject();
+                showToast('Item moved successfully', 'success');
               } else {
-                alert(res.error);
+                showToast(res.error, 'error');
               }
             } catch (err) {
-              alert('Error moving item: ' + err.message);
+              showToast('Error moving item: ' + err.message, 'error');
             }
           }
         }}

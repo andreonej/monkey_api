@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import useWorkspaceStore from '../../store/workspaceStore';
 import useEnvironmentStore, { ENV_COLOR_PALETTE, getNextColor } from '../../store/environmentStore';
+import { useToast } from '../UI/ToastProvider';
 import { Plus, Trash2, Save, X, Copy, Pencil, Check } from 'lucide-react';
 
 // ── Color Picker ─────────────────────────────────────────────────────────────
@@ -63,7 +64,8 @@ function SectionLabel({ children }) {
 
 // ── Main Component ────────────────────────────────────────────────────────────
 export default function EnvironmentEditor({ onClose }) {
-  const { activeProject } = useWorkspaceStore();
+  const { activeProject, showConfirm, closeConfirm } = useWorkspaceStore();
+  const { showToast } = useToast();
   const {
     environments,
     saveEnvironment,
@@ -92,8 +94,6 @@ export default function EnvironmentEditor({ onClose }) {
       const fresh = environments.find((e) => e.name === selectedEnv.name);
       if (fresh) {
         setSelectedEnv(fresh);
-        // Only update editColor if the user hasn't changed it locally
-        // (editColor may differ — user is mid-edit, don't override)
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -137,7 +137,6 @@ export default function EnvironmentEditor({ onClose }) {
 
     const nameChanged = trimmedName !== selectedEnv.name;
 
-    // If name changed: delete old file first, then save with new name
     if (nameChanged) {
       await deleteEnvironment(activeProject.path, selectedEnv.name);
     }
@@ -153,8 +152,9 @@ export default function EnvironmentEditor({ onClose }) {
     if (result.success) {
       setSelectedEnv(updatedEnv);
       setIsEditingName(false);
+      showToast('Environment saved successfully', 'success');
     } else {
-      alert(`Error saving environment: ${result.error}`);
+      showToast(`Error saving environment: ${result.error}`, 'error');
     }
   };
 
@@ -172,33 +172,46 @@ export default function EnvironmentEditor({ onClose }) {
       setNewEnvName('');
       setIsCreatingEnv(false);
       selectEnv(newEnv);
+      showToast('Environment created successfully', 'success');
     } else {
-      alert(`Error creating environment: ${result.error}`);
+      showToast(`Error creating environment: ${result.error}`, 'error');
     }
   };
 
   // ── Delete ────────────────────────────────────────────────────────────────
-  const handleDeleteEnv = async (envName) => {
-    if (
-      !activeProject ||
-      !confirm(`¿Eliminar el entorno "${envName}"? Esta acción no se puede deshacer.`)
-    ) return;
-    const result = await deleteEnvironment(activeProject.path, envName);
-    if (result.success) {
-      if (selectedEnv?.name === envName) {
-        const nextEnv = environments.find((e) => e.name !== envName) || null;
-        selectEnv(nextEnv);
-      }
-    } else {
-      alert(`Error deleting environment: ${result.error}`);
-    }
+  const handleDeleteEnv = (envName) => {
+    if (!activeProject) return;
+    showConfirm({
+      title: 'Delete Environment',
+      message: `Are you sure you want to delete the environment "${envName}"? This action cannot be undone.`,
+      confirmText: 'Delete',
+      isDanger: true,
+      onConfirm: async () => {
+        closeConfirm();
+        const result = await deleteEnvironment(activeProject.path, envName);
+        if (result.success) {
+          showToast(`Environment "${envName}" deleted`, 'success');
+          if (selectedEnv?.name === envName) {
+            const nextEnv = environments.find((e) => e.name !== envName) || null;
+            selectEnv(nextEnv);
+          }
+        } else {
+          showToast(`Error deleting environment: ${result.error}`, 'error');
+        }
+      },
+      onCancel: () => closeConfirm(),
+    });
   };
 
   // ── Clone ─────────────────────────────────────────────────────────────────
   const handleCloneEnv = async (envName) => {
     if (!activeProject) return;
     const result = await cloneEnvironment(activeProject.path, envName);
-    if (!result.success) alert(`Error cloning environment: ${result.error}`);
+    if (result.success) {
+      showToast('Environment cloned successfully', 'success');
+    } else {
+      showToast(`Error cloning environment: ${result.error}`, 'error');
+    }
   };
 
   // ─────────────────────────────────────────────────────────────────────────

@@ -15,8 +15,14 @@ const useWorkspaceStore = create((set, get) => ({
   projectTree: [],
   isLoading: false,
   error: null,
+  confirmDialog: null,
+  promptDialog: null,
 
   // ── Actions ──
+  showConfirm: (config) => set({ confirmDialog: config }),
+  closeConfirm: () => set({ confirmDialog: null }),
+  showPrompt: (config) => set({ promptDialog: config }),
+  closePrompt: () => set({ promptDialog: null }),
 
   /**
    * Load all registered workspaces

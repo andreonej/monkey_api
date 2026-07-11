@@ -57,15 +57,18 @@ function diffVariables(beforeVars, afterVars) {
   return updates;
 }
 
+import useRequestStore from './requestStore';
+
 const useResponseStore = create((set, get) => ({
   // ── State ──
   response: null,
   error: null,
   isLoading: false,
-  activeResponseTab: 'body', // 'body' | 'headers' | 'tests' | 'console'
+  activeResponseTab: 'body', // 'body' | 'headers' | 'tests' | 'console' | 'history'
   testResults: [],
   consoleLogs: [],
   history: [], // Last N responses
+  historyByRequest: {}, // { [requestId]: Array<ResponseHistoryItem> }
 
   // ── Actions ──
 
@@ -186,6 +189,7 @@ const useResponseStore = create((set, get) => ({
         }
 
         // Add to history
+        const activeTabId = useRequestStore.getState().activeTabId;
         const historyEntry = {
           id: Date.now(),
           method: currentRequest.method,
@@ -193,15 +197,26 @@ const useResponseStore = create((set, get) => ({
           status: response.status,
           time: response.time,
           timestamp: new Date().toISOString(),
-        };
-
-        set((state) => ({
           response,
-          isLoading: false,
           testResults,
           consoleLogs: allLogs,
-          history: [historyEntry, ...state.history].slice(0, 50),
-        }));
+        };
+
+        set((state) => {
+          const currentReqHistory = state.historyByRequest[activeTabId] || [];
+          const updatedReqHistory = [historyEntry, ...currentReqHistory].slice(0, 10);
+          return {
+            response,
+            isLoading: false,
+            testResults,
+            consoleLogs: allLogs,
+            history: [historyEntry, ...state.history].slice(0, 50),
+            historyByRequest: {
+              ...state.historyByRequest,
+              [activeTabId]: updatedReqHistory
+            }
+          };
+        });
 
         // Return updated variables for the environment store
         return { success: true, variables: diffVariables(baseVars, currentVars) };
@@ -236,7 +251,17 @@ const useResponseStore = create((set, get) => ({
   /**
    * Clear history
    */
-  clearHistory: () => set({ history: [] }),
+  clearHistory: () => set({ history: [], historyByRequest: {} }),
+
+  /**
+   * Restore response from a historical entry
+   */
+  restoreResponseFromHistory: (historyEntry) => set({
+    response: historyEntry.response,
+    error: null,
+    testResults: historyEntry.testResults || [],
+    consoleLogs: historyEntry.consoleLogs || []
+  }),
 }));
 
 export default useResponseStore;

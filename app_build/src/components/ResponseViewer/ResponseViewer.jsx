@@ -4,7 +4,8 @@ import ResponseBody from './ResponseBody';
 import ResponseHeaders from './ResponseHeaders';
 import ResponseMeta from './ResponseMeta';
 import TestResults from './TestResults';
-import { Terminal, Code, AlignJustify, Award, AlertCircle } from 'lucide-react';
+import ResponseHistory from './ResponseHistory';
+import { Terminal, Code, AlignJustify, Award, AlertCircle, History } from 'lucide-react';
 import RequestResponseConsole from '../Console/RequestResponseConsole';
 
 export default function ResponseViewer() {
@@ -29,86 +30,72 @@ export default function ResponseViewer() {
     );
   }
 
-  if (error) {
-    return (
-      <div className="h-full flex flex-col items-center justify-center gap-md p-xl" style={{ background: 'var(--bg-secondary)' }}>
-        <AlertCircle size={48} style={{ color: 'var(--status-error)', opacity: 0.8 }} />
-        <h3 className="text-md font-semibold" style={{ color: 'var(--text-primary)' }}>Request Failed</h3>
-        <p className="text-xs text-center mono max-w-[400px]" style={{ color: 'var(--status-error)', background: 'var(--status-error-bg)', padding: '12px', borderRadius: 'var(--radius-lg)' }}>
-          {error.message || 'Error occurred while executing HTTP request.'}
-        </p>
-      </div>
-    );
-  }
+  const tabs = [
+    { id: 'body', label: 'Body', icon: <Code size={13} /> },
+    { id: 'headers', label: 'Headers', icon: <AlignJustify size={13} /> },
+    { id: 'tests', label: `Tests (${testResults.length})`, icon: <Award size={13} /> },
+    { id: 'console', label: `Console (${consoleLogs.length})`, icon: <Terminal size={13} /> },
+    { id: 'log', label: 'Log', icon: <Code size={13} /> },
+    { id: 'history', label: 'History', icon: <History size={13} /> }
+  ];
 
-  if (!response) {
-    return (
-      <div className="h-full flex flex-col items-center justify-center gap-sm" style={{ background: 'var(--bg-secondary)', color: 'var(--text-tertiary)' }}>
-        <Terminal size={48} style={{ opacity: 0.15 }} />
-        <div className="text-sm font-medium">No active response</div>
-        <p className="text-xs">Click Send to execute this request</p>
-      </div>
-    );
-  }
+  const showResponseContent = response && !error;
 
   return (
     <div className="flex flex-col h-full overflow-hidden" style={{ background: 'var(--bg-secondary)' }}>
       {/* ── Response Top Details Bar ── */}
       <div className="flex items-center justify-between" style={{ height: '40px', borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-primary)' }}>
-        <ResponseMeta response={response} />
+        {showResponseContent ? (
+          <ResponseMeta response={response} />
+        ) : (
+          <div className="px-md text-xs font-semibold" style={{ color: 'var(--text-tertiary)' }}>
+            No Active Response
+          </div>
+        )}
       </div>
 
       {/* ── Tabs selector ── */}
       <div className="tab-list" style={{ background: 'var(--bg-secondary)' }}>
-        <button
-          className={`tab-item ${activeResponseTab === 'body' ? 'active' : ''}`}
-          onClick={() => setResponseTab('body')}
-          style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
-        >
-          <Code size={13} />
-          Body
-        </button>
-        <button
-          className={`tab-item ${activeResponseTab === 'headers' ? 'active' : ''}`}
-          onClick={() => setResponseTab('headers')}
-          style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
-        >
-          <AlignJustify size={13} />
-          Headers
-        </button>
-        <button
-          className={`tab-item ${activeResponseTab === 'tests' ? 'active' : ''}`}
-          onClick={() => setResponseTab('tests')}
-          style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
-        >
-          <Award size={13} />
-          Tests ({testResults.length})
-        </button>
-        <button
-          className={`tab-item ${activeResponseTab === 'console' ? 'active' : ''}`}
-          onClick={() => setResponseTab('console')}
-          style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
-        >
-          <Terminal size={13} />
-          Console ({consoleLogs.length})
-        </button>
-        <button
-          className={`tab-item ${activeResponseTab === 'log' ? 'active' : ''}`}
-          onClick={() => setResponseTab('log')}
-          style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
-        >
-          <Code size={13} />
-          Log
-        </button>
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            className={`tab-item ${activeResponseTab === t.id ? 'active' : ''}`}
+            onClick={() => setResponseTab(t.id)}
+            style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
+          >
+            {t.icon}
+            {t.label}
+          </button>
+        ))}
       </div>
 
       {/* ── Active Tab Component ── */}
       <div className="flex-1 overflow-hidden">
-        {activeResponseTab === 'body' && <ResponseBody body={response.body} />}
-        {activeResponseTab === 'headers' && <ResponseHeaders headers={response.headers} />}
-        {activeResponseTab === 'tests' && <TestResults testResults={testResults} />}
-        {activeResponseTab === 'console' && <ConsoleLogsViewer logs={consoleLogs} />}
-        {activeResponseTab === 'log' && <RequestResponseConsole />}
+        {activeResponseTab === 'history' ? (
+          <ResponseHistory />
+        ) : error ? (
+          <div className="h-full flex flex-col items-center justify-center gap-md p-xl" style={{ background: 'var(--bg-secondary)' }}>
+            <AlertCircle size={48} style={{ color: 'var(--status-error)', opacity: 0.8 }} />
+            <h3 className="text-md font-semibold" style={{ color: 'var(--text-primary)' }}>Request Failed</h3>
+            <p className="text-xs text-center mono max-w-[400px]" style={{ color: 'var(--status-error)', background: 'var(--status-error-bg)', padding: '12px', borderRadius: 'var(--radius-lg)' }}>
+              {error.message || 'Error occurred while executing HTTP request.'}
+            </p>
+          </div>
+        ) : !response ? (
+          <div className="h-full flex flex-col items-center justify-center gap-sm" style={{ background: 'var(--bg-secondary)', color: 'var(--text-tertiary)' }}>
+            <Terminal size={48} style={{ opacity: 0.15 }} />
+            <div className="text-sm font-medium">No active response</div>
+            <p className="text-xs">Click Send to execute this request</p>
+          </div>
+        ) : (
+          <>
+            {activeResponseTab === 'body' && <ResponseBody body={response.body} />}
+            {activeResponseTab === 'headers' && <ResponseHeaders headers={response.headers} />}
+            {activeResponseTab === 'tests' && <TestResults testResults={testResults} />}
+            {activeResponseTab === 'console' && <ConsoleLogsViewer logs={consoleLogs} />}
+            {activeResponseTab === 'log' && <RequestResponseConsole />}
+          </>
+        )}
       </div>
     </div>
   );

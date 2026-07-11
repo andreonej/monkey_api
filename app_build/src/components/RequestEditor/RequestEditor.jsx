@@ -7,6 +7,7 @@ import AuthEditor from './AuthEditor';
 import BodyEditor from './BodyEditor';
 import ScriptEditor from './ScriptEditor';
 import ChainRunner from '../Chaining/ChainRunner';
+import RawPreview from './RawPreview';
 import { X, Play } from 'lucide-react';
 
 export default function RequestEditor() {
@@ -118,6 +119,12 @@ export default function RequestEditor() {
             <Play size={12} style={{ color: 'var(--accent-secondary)' }} />
             Chaining
           </button>
+          <button
+            className={`tab-item ${activeEditorTab === 'preview' ? 'active' : ''}`}
+            onClick={() => setEditorTab('preview')}
+          >
+            Raw Preview
+          </button>
         </div>
 
         {/* ── Active Editor Content Panel ── */}
@@ -128,6 +135,7 @@ export default function RequestEditor() {
           {activeEditorTab === 'body' && <BodyEditor />}
           {activeEditorTab === 'scripts' && <ScriptEditor />}
           {activeEditorTab === 'chaining' && <ChainRunner />}
+          {activeEditorTab === 'preview' && <RawPreview />}
         </div>
       </div>
     </div>

@@ -128,27 +128,22 @@ function buildBody(body, variables) {
     case 'xml':
     case 'html':
       return interpolate(body.content || '', variables);
-    case 'formdata': {
-      // body.content should be an object of key-value pairs
-      if (typeof body.content === 'object') {
-        return interpolateObject(body.content, variables);
-      }
-      return body.content;
-    }
+    case 'formdata':
     case 'form-data': {
-      if (typeof body.content === 'object') {
+      if (Array.isArray(body.content)) {
+        return resolveKVArray(body.content, variables);
+      }
+      if (typeof body.content === 'object' && body.content !== null) {
         return interpolateObject(body.content, variables);
       }
       return body.content;
     }
-    case 'urlencoded': {
-      if (typeof body.content === 'object') {
-        return new URLSearchParams(interpolateObject(body.content, variables)).toString();
-      }
-      return interpolate(body.content || '', variables);
-    }
+    case 'urlencoded':
     case 'form': {
-      if (typeof body.content === 'object') {
+      if (Array.isArray(body.content)) {
+        return new URLSearchParams(resolveKVArray(body.content, variables)).toString();
+      }
+      if (typeof body.content === 'object' && body.content !== null) {
         return new URLSearchParams(interpolateObject(body.content, variables)).toString();
       }
       return interpolate(body.content || '', variables);

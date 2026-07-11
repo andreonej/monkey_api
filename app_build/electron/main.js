@@ -57,6 +57,24 @@ app.on('activate', () => {
   if (BrowserWindow.getAllWindows().length === 0) createWindow();
 });
 
+// ── Theme IPC: update titlebar overlay colors on theme change ──
+ipcMain.handle('window:setTheme', (_, theme) => {
+  if (!mainWindow) return;
+  if (theme === 'light') {
+    mainWindow.setTitleBarOverlay({
+      color: '#eeeef5',
+      symbolColor: '#1a1a2e',
+      height: 38,
+    });
+  } else {
+    mainWindow.setTitleBarOverlay({
+      color: '#0a0a0f',
+      symbolColor: '#a4b0be',
+      height: 38,
+    });
+  }
+});
+
 // ──────────────────────────────────────────────
 // IPC Handlers — Window Controls
 // ──────────────────────────────────────────────

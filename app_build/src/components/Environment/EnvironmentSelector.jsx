@@ -41,6 +41,14 @@ export default function EnvironmentSelector() {
     }
   }, [activeProject?.path]);
 
+  // Listen for Command Palette "Manage Environments" action
+  useEffect(() => {
+    const openEnv = () => setShowEditor(true);
+    window.addEventListener('monkeyapi:open-environments', openEnv);
+    return () => window.removeEventListener('monkeyapi:open-environments', openEnv);
+  }, []);
+
+
   if (!activeProject) return null;
 
   return (

@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('monkeyApi', {
     minimize: () => ipcRenderer.invoke('window:minimize'),
     maximize: () => ipcRenderer.invoke('window:maximize'),
     close: () => ipcRenderer.invoke('window:close'),
+    setTheme: (theme) => ipcRenderer.invoke('window:setTheme', theme),
   },
 
   // ── Workspace Management ──

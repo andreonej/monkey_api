@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import WorkspaceSelector from './WorkspaceSelector';
 import ProjectTree from './ProjectTree';
 import EnvironmentSelector from '../Environment/EnvironmentSelector';
@@ -18,6 +18,13 @@ export default function Sidebar() {
   const [showNewMenu, setShowNewMenu] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
+
+  // Listen for Command Palette custom events
+  useEffect(() => {
+    const openCurl = () => setShowImportModal(true);
+    window.addEventListener('monkeyapi:open-curl-import', openCurl);
+    return () => window.removeEventListener('monkeyapi:open-curl-import', openCurl);
+  }, []);
 
   return (
     <aside className="sidebar">

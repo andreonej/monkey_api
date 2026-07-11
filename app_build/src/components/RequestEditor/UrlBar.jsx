@@ -3,12 +3,12 @@ import useRequestStore from '../../store/requestStore';
 import useResponseStore from '../../store/responseStore';
 import useEnvironmentStore from '../../store/environmentStore';
 import useWorkspaceStore from '../../store/workspaceStore';
-import { Send, Save, Loader2, Copy } from 'lucide-react';
+import { Send, Save, Loader2, Copy, AlertTriangle } from 'lucide-react';
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 
 export default function UrlBar() {
-  const { getActiveRequest, updateRequest, saveRequest, activeTabId, openTabs } = useRequestStore();
+  const { getActiveRequest, updateRequest, saveRequest, activeTabId, openTabs, autoSaveEnabled, setAutoSave } = useRequestStore();
   const { sendRequest, isLoading } = useResponseStore();
   const { getMergedVariables, setRuntimeVariables } = useEnvironmentStore();
 
@@ -19,6 +19,14 @@ export default function UrlBar() {
 
   const { method = 'GET', url = '' } = activeRequest.request || {};
   const requestName = activeRequest.meta?.name || currentTab?.name || 'New Request';
+
+  const variables = getMergedVariables();
+  const findUnresolvedVariables = (str) => {
+    if (typeof str !== 'string') return [];
+    const matches = str.match(/\{\{([^}]+)\}\}/g) || [];
+    return matches.map(m => m.replace(/\{\{|\}\}/g, '').trim()).filter(v => variables[v] === undefined);
+  };
+  const unresolvedUrlVars = findUnresolvedVariables(url);
 
   const handleMethodChange = async (e) => {
     updateRequest({
@@ -89,16 +97,39 @@ export default function UrlBar() {
       </select>
 
       {/* URL Input */}
-      <input
-        placeholder="Enter request URL (e.g. https://api.github.com/users/octocat or {{BASE_URL}}/posts)"
-        value={url}
-        onChange={handleUrlChange}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') handleSend();
-        }}
-        className="mono flex-1 font-medium"
-        style={{ height: '36px', fontSize: '0.88rem' }}
-      />
+      <div style={{ flex: 1, position: 'relative', display: 'flex', alignItems: 'center' }}>
+        <input
+          placeholder="Enter request URL (e.g. https://api.github.com/users/octocat or {{BASE_URL}}/posts)"
+          value={url}
+          onChange={handleUrlChange}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') handleSend();
+          }}
+          className="mono flex-1 font-medium"
+          style={{
+            height: '36px',
+            fontSize: '0.88rem',
+            paddingRight: unresolvedUrlVars.length > 0 ? '36px' : '12px',
+            width: '100%'
+          }}
+        />
+        {unresolvedUrlVars.length > 0 && (
+          <div
+            className="tooltip"
+            data-tooltip={`Unresolved variables: ${unresolvedUrlVars.map(v => `{{${v}}}`).join(', ')}`}
+            style={{
+              position: 'absolute',
+              right: '10px',
+              color: '#fbbf24',
+              cursor: 'help',
+              display: 'flex',
+              alignItems: 'center'
+            }}
+          >
+            <AlertTriangle size={18} />
+          </div>
+        )}
+      </div>
 
       {/* Clone Button */}
       <button
@@ -115,11 +146,12 @@ export default function UrlBar() {
             if (res.success) {
               const { refreshProject } = useWorkspaceStore.getState();
               await refreshProject();
+              showToast('Request cloned successfully', 'success');
             } else {
-              alert('Failed to clone request: ' + res.error);
+              showToast('Failed to clone request: ' + res.error, 'error');
             }
           } catch (err) {
-            alert('Error: ' + err.message);
+            showToast('Error: ' + err.message, 'error');
           }
         }}
         disabled={!currentTab?.path}
@@ -128,13 +160,27 @@ export default function UrlBar() {
         <Copy size={16} />
       </button>
 
+      {/* Auto-Save Toggle */}
+      <label
+        className="flex items-center gap-xs text-xs font-semibold cursor-pointer select-none"
+        style={{ color: 'var(--text-tertiary)', padding: '0 8px', height: '36px', border: '1px dashed var(--border-subtle)', borderRadius: 'var(--radius-md)' }}
+      >
+        <input
+          type="checkbox"
+          checked={autoSaveEnabled}
+          onChange={(e) => setAutoSave(e.target.checked)}
+          style={{ width: '14px', height: '14px', margin: 0 }}
+        />
+        <span>Auto-Save</span>
+      </label>
+
       {/* Save Button */}
       <button
         className="btn btn-ghost flex items-center gap-xs tooltip"
-        data-tooltip="Save Request"
+        data-tooltip={autoSaveEnabled ? "Auto-Save Enabled" : "Save Request"}
         onClick={saveRequest}
-        disabled={currentTab && !currentTab.isDirty}
-        style={{ height: '36px', opacity: currentTab?.isDirty ? 1 : 0.5 }}
+        disabled={autoSaveEnabled || (currentTab && !currentTab.isDirty)}
+        style={{ height: '36px', opacity: (autoSaveEnabled || (currentTab && !currentTab.isDirty)) ? 0.4 : 1 }}
       >
         <Save size={16} />
       </button>

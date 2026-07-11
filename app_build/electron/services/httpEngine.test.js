@@ -29,6 +29,22 @@ test('buildBody and getContentTypeForBody support saved and UI body aliases', ()
     buildBody({ type: 'urlencoded', content: { email: '{{EMAIL}}' } }, { EMAIL: 'a@example.com' }),
     'email=a%40example.com'
   );
+  // Test array parameters for urlencoded
+  assert.equal(
+    buildBody({ type: 'urlencoded', content: [
+      { name: 'email', value: '{{EMAIL}}', disabled: false },
+      { name: 'role', value: 'admin', disabled: true }
+    ] }, { EMAIL: 'a@example.com' }),
+    'email=a%40example.com'
+  );
+  // Test array parameters for form-data
+  assert.deepEqual(
+    buildBody({ type: 'form-data', content: [
+      { name: 'username', value: '{{USER}}', disabled: false },
+      { name: 'inactive', value: 'yes', disabled: true }
+    ] }, { USER: 'bob' }),
+    { username: 'bob' }
+  );
   assert.equal(getContentTypeForBody({ type: 'form-data' }), 'multipart/form-data');
   assert.equal(getContentTypeForBody({ type: 'form' }), 'application/x-www-form-urlencoded');
 });
